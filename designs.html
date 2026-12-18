@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness tracker: earlier design ideas</title>
+<meta name="claude:search" content="Hub page that compares workout dashboard mockups for a running, cycling and swimming tracker. Open the Dashboard and Plan pages or three light layout ideas. All data is made up. Also called a training log or athlete dashboard.">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  main { max-width: 1200px; margin: 0 auto; padding: var(--s12) var(--s8); }
+  .intro { max-width: 640px; margin: var(--s2) 0 var(--s8); color: var(--muted); font-size: var(--fs-md); }
+  .designs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s6); margin-bottom: var(--s8); }
+  .d { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .shot { position: relative; aspect-ratio: 16 / 11; background: var(--bg); border-bottom: 1px solid var(--line); overflow: hidden; }
+  .shot iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 880px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .shot a { position: absolute; inset: 0; }
+  .body { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s3); flex: 1; }
+  .body h2 { font-size: var(--fs-lg); }
+  .body p { color: var(--muted); }
+  .body dl { display: grid; grid-template-columns: 72px 1fr; gap: var(--s1) var(--s3); }
+  .body dt { font-weight: 600; }
+  .open { margin-top: auto; align-self: flex-start; text-decoration: none; color: var(--text); }
+  .q ol { margin: var(--s3) 0 0 var(--s6); } .q li { margin-bottom: var(--s2); }
+  @media (max-width: 960px) { .designs { grid-template-columns: 1fr; } main { padding: var(--s6) var(--s4); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitness tracker: three dashboard designs</h1>
+  <p class="intro">Same sample data in all three, so you can compare layouts rather than numbers. Open each one and click around: the period buttons, chart bars and calendar days all work.</p>
+
+  <section class="card" style="margin-bottom:var(--s8);display:flex;justify-content:space-between;align-items:center;gap:var(--s6);flex-wrap:wrap">
+    <div style="max-width:620px"><h2 style="font-size:var(--fs-lg);margin-bottom:var(--s1)">Round 2: app with Dashboard and Plan</h2>
+    <p class="muted">A more polished, modern direction. Dashboard is the performance overview, Plan is the 2027 training calendar with a season overview.</p></div>
+    <div style="display:flex;gap:var(--s2)"><a class="btn" style="text-decoration:none;color:var(--text)" href="index.html">Open Dashboard</a><a class="btn" style="text-decoration:none;color:var(--text)" href="plan.html">Open Plan</a></div>
+  </section>
+
+  <h2 style="margin-bottom:var(--s4)">Round 1: light designs</h2>
+  <section class="designs">
+    <article class="card d">
+      <div class="shot"><iframe src="design-a-overview.html" title="Design A preview" tabindex="-1"></iframe><a href="design-a-overview.html" aria-label="Open Design A"></a></div>
+      <div class="body">
+        <h2>A. Overview</h2>
+        <p>The classic dashboard. Pick week, month or year and see four headline numbers, one chart and a sport split.</p>
+        <dl><dt>Good at</dt><dd>Answering "how did I do?" in one glance.</dd><dt>Trade-off</dt><dd>Less sense of day-by-day rhythm.</dd></dl>
+        <a class="btn open" href="design-a-overview.html">Open design A</a>
+      </div>
+    </article>
+    <article class="card d">
+      <div class="shot"><iframe src="design-b-calendar.html" title="Design B preview" tabindex="-1"></iframe><a href="design-b-calendar.html" aria-label="Open Design B"></a></div>
+      <div class="body">
+        <h2>B. Calendar</h2>
+        <p>A training calendar. Each day shows what you did, each row ends in a weekly total, and a side panel shows the day you pick.</p>
+        <dl><dt>Good at</dt><dd>Seeing consistency, rest days and which week was big.</dd><dt>Trade-off</dt><dd>Trends over many months are harder to spot.</dd></dl>
+        <a class="btn open" href="design-b-calendar.html">Open design B</a>
+      </div>
+    </article>
+    <article class="card d">
+      <div class="shot"><iframe src="design-c-sport-focus.html" title="Design C preview" tabindex="-1"></iframe><a href="design-c-sport-focus.html" aria-label="Open Design C"></a></div>
+      <div class="body">
+        <h2>C. Sport focus</h2>
+        <p>Switch between All, Bike, Run and Swim. Each sport gets its own trend, monthly goal and personal bests.</p>
+        <dl><dt>Good at</dt><dd>Tracking progress in one sport at a time.</dd><dt>Trade-off</dt><dd>Needs a click to compare sports.</dd></dl>
+        <a class="btn open" href="design-c-sport-focus.html">Open design C</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="card q">
+    <h2>What to react to</h2>
+    <ol>
+      <li>Which layout would you open first thing in the morning?</li>
+      <li>Is any number or chart missing, or just noise? Heart rate, pace and elevation are all available from COROS.</li>
+      <li>Should we mix and match, for example the calendar from B inside the overview from A?</li>
+      <li>Do you want miles as well as kilometers?</li>
+    </ol>
+  </section>
+</main>
+<script>
+  // Scale each 1280px-wide page down to fit its preview box.
+  function fit() { document.querySelectorAll('.shot').forEach(s => { s.querySelector('iframe').style.transform = `scale(${s.clientWidth / 1280})`; }); }
+  addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

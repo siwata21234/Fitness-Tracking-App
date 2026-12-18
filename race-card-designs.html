@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upcoming races: layout ideas</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Layout ideas for the Dashboard's "Upcoming races" row. Review tool only, not part of the app. */
+  body { display: block; padding: 28px 24px 60px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 28px; }
+  .opt { margin-bottom: 40px; }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 12px; }
+
+  .badge { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+  .badge.tri { width: auto; padding: 0 9px; gap: 1px; border-radius: 99px; display: inline-flex; align-items: center; }
+  .chip { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); background: rgba(120, 130, 160, .14); border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+  .nx { font-size: 11px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 99px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
+  .nm { font-weight: 600; font-size: var(--fs-md); }
+  .days { font-variant-numeric: tabular-nums; }
+  .days small { font-size: var(--fs-sm); color: var(--muted); margin-left: 4px; }
+
+  /* A: frosted cards, with a sport-coloured edge and a firmer outline */
+  .rowA { display: flex; gap: var(--s4); overflow-x: auto; padding: 4px 4px 12px; }
+  .cA { flex: 0 0 calc((100% - 3 * var(--s4)) / 4); position: relative; overflow: hidden; padding: 16px 20px 16px 24px; border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 10px 30px rgba(60, 50, 130, .16), inset 0 1px 0 #fff; }
+  .cA::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+  .cA.next { box-shadow: 0 12px 34px rgba(47, 107, 255, .26), inset 0 1px 0 #fff; }
+  .cA .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cA .d { font-size: 18px; font-weight: 500; margin-top: 12px; }
+
+  /* B: timeline, no boxes */
+  .tl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); position: relative; padding-top: 6px; overflow-x: auto; }
+  .tl::before { content: ""; position: absolute; left: 0; right: 0; top: 20px; height: 2px; background: rgba(47, 107, 255, .25); border-radius: 2px; }
+  .tI { position: relative; padding: 0 16px 0 0; }
+  .tI .dot { position: relative; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid var(--c); display: grid; place-items: center; color: var(--c); margin-bottom: 12px; box-shadow: 0 0 0 5px rgba(255, 255, 255, .45); }
+  .tI.next .dot { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 5px rgba(47, 107, 255, .2); }
+  .tI .dot.tri { width: auto; padding: 0 8px; border-radius: 99px; align-self: start; justify-self: start; display: inline-flex; gap: 0; }
+  .tI .meta { font-size: var(--fs-xs); color: var(--muted); }
+  .tI .d { margin-top: 6px; font-size: var(--fs-lg); font-weight: 500; }
+
+  /* C: the next race as a feature panel (same blue as the PB panels), the rest as small frosted cards */
+  .C { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--s4); }
+  .feat { position: relative; overflow: hidden; background: var(--accent); color: #fff; border-radius: var(--r-lg); padding: 18px 20px; display: flex; flex-direction: column; gap: var(--s4); }
+  .feat .mark { position: absolute; right: -24px; bottom: -28px; color: rgba(255, 255, 255, .14); pointer-events: none; }
+  .feat > * { position: relative; }
+  .feat .badge { background: rgba(255, 255, 255, .22); }
+  .feat .kick { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: rgba(255, 255, 255, .8); }
+  .feat .big { font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -.01em; }
+  .feat .big small { font-size: var(--fs-md); font-weight: 400; margin-left: 8px; color: rgba(255, 255, 255, .85); }
+  .feat .meta { font-size: var(--fs-xs); color: rgba(255, 255, 255, .78); }
+  .feat .tile { background: rgba(8, 30, 100, .26); border: 0; border-radius: var(--r-md); padding: 10px 12px; }
+  .feat .tile b { display: block; font-size: var(--fs-md); } .feat .tile span { font-size: var(--fs-xs); color: rgba(255, 255, 255, .72); }
+  .small4 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+  .cC { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .cC .top { display: flex; align-items: center; gap: 10px; }
+  .cC .top .chip { margin-left: auto; }
+  .cC .badge { width: 30px; height: 30px; }
+  .cC .badge.tri { width: auto; height: 30px; }
+  .cC .d { font-size: var(--fs-lg); font-weight: 500; margin-top: auto; }
+
+  /* D: one card, a ranked-list style row per race (matches the Personal bests list) */
+  .D { padding: 8px var(--s4); }
+  .rD { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: 12px var(--s3);
+  }
+  .rD .badge { justify-self: start; }
+  .rD { border-top: 1px solid var(--line-soft); }
+  .D > .rD:first-child { border-top: 0; }
+  .rD.next { background: rgba(47, 107, 255, .09); border-radius: var(--r-md); border-top: 0; }
+  .rD .meta { font-size: var(--fs-xs); color: var(--muted); }
+  .rD .d { text-align: right; font-size: var(--fs-lg); font-weight: 500; line-height: 1.1; }
+  .rD .d small { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 400; margin: 2px 0 0; }
+  .rD.next .d { color: var(--accent); }
+
+  /* ---- more like A (cards) ---- */
+  .A2, .A3, .A4 { display: flex; gap: var(--s4); overflow-x: auto; padding: 4px 4px 12px; }
+  /* A2: a wash of the sport colour from the top */
+  .cA2 { flex: 0 0 calc((100% - 3 * var(--s4)) / 4); padding: 16px 20px; border: 1px solid rgba(255, 255, 255, .95); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 24%, transparent), rgba(255, 255, 255, .45) 75%); box-shadow: 0 10px 30px rgba(60, 50, 130, .14), inset 0 1px 0 #fff; }
+  .cA2 .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cA2 .d { font-size: 18px; font-weight: 500; margin-top: 12px; }
+  .cA2.next { box-shadow: 0 12px 34px rgba(47, 107, 255, .28), inset 0 1px 0 #fff; outline: 2px solid var(--accent); outline-offset: -1px; }
+  /* A3: outlined in the sport colour, days in a pill */
+  .cA3 { flex: 0 0 calc((100% - 3 * var(--s4)) / 4); padding: 16px 20px; border: 1.5px solid color-mix(in srgb, var(--c) 55%, #fff); box-shadow: 0 8px 24px rgba(60, 50, 130, .10), inset 0 1px 0 rgba(255, 255, 255, .9); }
+  .cA3 .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cA3 .pill { display: inline-block; margin-top: 12px; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; padding: 3px 12px; border-radius: 99px; background: color-mix(in srgb, var(--c) 16%, #fff); color: #1a1d24; }
+  .cA3.next { border-color: var(--accent); box-shadow: 0 12px 34px rgba(47, 107, 255, .26), inset 0 1px 0 #fff; }
+  .cA3.next .pill { background: var(--accent); color: #fff; }
+  /* A4: a small calendar tile for the date */
+  .cA4 { flex: 0 0 calc((100% - 2 * var(--s4)) / 3); display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 10px 30px rgba(60, 50, 130, .14), inset 0 1px 0 #fff; }
+  .cA4.next { box-shadow: 0 12px 34px rgba(47, 107, 255, .28), inset 0 1px 0 #fff; outline: 2px solid var(--accent); outline-offset: -1px; }
+  .cal { flex: none; width: 54px; border-radius: 12px; overflow: hidden; text-align: center; background: #fff; box-shadow: 0 2px 8px rgba(60, 50, 130, .14); }
+  .cal i { display: block; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #fff; background: var(--c); padding: 3px 0; }
+  .cal b { display: block; font-size: 22px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .cA4 .nm { line-height: 1.25; }
+  .cA4 .meta { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+  .cA4 .d { font-size: var(--fs-md); font-weight: 500; margin-top: 4px; }
+
+  /* ---- more like D (lists) ---- */
+  /* D2: a separate frosted row per race */
+  .D2 { display: flex; flex-direction: column; gap: 10px; }
+  .rD2 { position: relative; overflow: hidden; display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: 12px 20px 12px 22px; border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 6px 20px rgba(60, 50, 130, .10), inset 0 1px 0 #fff; }
+  .rD2::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+  .rD2 .badge { justify-self: start; }
+  .rD2.next { outline: 2px solid var(--accent); outline-offset: -1px; box-shadow: 0 10px 28px rgba(47, 107, 255, .22), inset 0 1px 0 #fff; }
+  .rD2 .meta { font-size: var(--fs-xs); color: var(--muted); }
+  .rD2 .d { text-align: right; font-size: var(--fs-lg); font-weight: 500; line-height: 1.1; }
+  .rD2 .d small { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 400; margin: 2px 0 0; }
+  /* D3: one card, each row has a bar showing how far away the race is */
+  .rD3 { display: grid; grid-template-columns: 74px minmax(0, 1.1fr) minmax(120px, 1fr) 70px; align-items: center; gap: var(--s4); padding: 12px var(--s3); border-top: 1px solid var(--line-soft); }
+  .D3 > .rD3:first-child { border-top: 0; }
+  .rD3 .badge { justify-self: start; }
+  .rD3.next { background: rgba(47, 107, 255, .09); border-radius: var(--r-md); border-top: 0; }
+  .rD3 .meta { font-size: var(--fs-xs); color: var(--muted); }
+  .rD3 .track { height: 8px; border-radius: 99px; background: rgba(120, 130, 160, .16); overflow: hidden; }
+  .rD3 .track i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+  .rD3 .d { text-align: right; font-size: var(--fs-lg); font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .rD3 .d small { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .rD3.next .d { color: var(--accent); }
+  /* D4: a plain table with column headings */
+  .D4 { padding: 6px var(--s4) 10px; }
+  .gD4 { display: grid; grid-template-columns: minmax(0, 2.2fr) 1.2fr .9fr .9fr; align-items: center; gap: var(--s4); padding: 11px var(--s3); border-top: 1px solid var(--line-soft); }
+  .gD4.h { border-top: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding-bottom: 6px; }
+  .gD4 .nmw { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .gD4 .badge { width: 28px; height: 28px; } .gD4 .badge.tri { width: auto; height: 28px; }
+  .gD4 .dt, .gD4 .kd { color: var(--muted); }
+  .gD4 .d { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gD4.h .d { text-align: right; }
+  .gD4.next { background: rgba(47, 107, 255, .09); border-radius: var(--r-md); border-top: 0; }
+  .gD4.next .d { color: var(--accent); }
+</style>
+</head>
+<body>
+<h1>Upcoming races: layout ideas</h1>
+<p class="lead">Ten ways to present the row: more like A (cards) and D (list) first, then the original four. Real race data from the app. None of these is applied yet.</p>
+<div id="out"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+const { TODAY } = WO;
+const races = WO.RACES.filter(r => WO.parse(r.date) >= TODAY).map((r, i) => {
+  const d = WO.parse(r.date);
+  return { ...r, i, d, n: WO.daysBetween(TODAY, d), date: `${WO.fmtDay(d)}, ${d.getFullYear()}`, color: r.kind === 'Run' ? 'var(--run)' : r.kind === 'Triathlon' ? 'var(--accent)' : 'var(--warn)' };
+});
+const badge = (r, size = 18, bg = true) => `<span class="badge${r.kind === 'Triathlon' ? ' tri' : ''}" style="${bg ? `background:${r.color}` : ''}">${WO.raceIcon(r.kind, size)}</span>`;
+const nx = r => r.i === 0 ? '<span class="nx">Next</span>' : '';
+const esc = WO.esc;
+
+const A = () => `<div class="rowA">${races.map(r => `<article class="card cA${r.i === 0 ? ' next' : ''}" style="--c:${r.color}">
+  <div class="top">${badge(r)}<span class="chip">${r.date}</span></div>
+  <div class="nm">${esc(r.name)}${nx(r)}</div><div class="d days">${r.n}<small>days to go</small></div></article>`).join('')}</div>`;
+
+const B = () => `<div class="tl">${races.map(r => `<div class="tI${r.i === 0 ? ' next' : ''}" style="--c:${r.color}">
+  <div class="dot${r.kind === 'Triathlon' ? ' tri' : ''}">${WO.raceIcon(r.kind, 14)}</div>
+  <div class="meta">${r.date}</div><div class="nm">${esc(r.name)}${nx(r)}</div>
+  <div class="d days">${r.n}<small>days to go</small></div></div>`).join('')}</div>`;
+
+const C = () => {
+  const f = races[0], rest = races.slice(1, 5);
+  return `<div class="C"><article class="feat"><span class="mark">${WO.icon('trophy', 150).replace('stroke-width="2"', 'stroke-width="1.5"')}</span>
+    <div style="display:flex;align-items:center;gap:12px">${badge(f, 18, false)}<div><div class="kick">Next race</div><div class="nm">${esc(f.name)}</div></div></div>
+    <div><div class="big">${f.n}<small>days to go</small></div><div class="meta" style="margin-top:8px">${f.date}</div></div>
+    <div class="tile" style="margin-top:auto"><b>${f.kind}</b><span>${Math.round(f.n / 7)} weeks of training left</span></div></article>
+    <div class="small4">${rest.map(r => `<article class="card cC"><div class="top">${badge(r, 15)}<span class="chip">${r.date}</span></div>
+      <div class="nm">${esc(r.name)}</div><div class="d days">${r.n}<small>days to go</small></div></article>`).join('')}</div></div>`;
+};
+
+const D = () => `<div class="card D">${races.map(r => `<div class="rD${r.i === 0 ? ' next' : ''}">${badge(r)}
+  <div><div class="nm">${esc(r.name)}${nx(r)}</div><div class="meta">${r.date} · ${r.kind}</div></div>
+  <div class="d days">${r.n}<small>days to go</small></div></div>`).join('')}</div>`;
+
+
+const mon = r => r.d.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+const A2 = () => `<div class="A2">${races.map(r => `<article class="card cA2${r.i === 0 ? ' next' : ''}" style="--c:${r.color}">
+  <div class="top">${badge(r)}<span class="chip">${r.date}</span></div>
+  <div class="nm">${esc(r.name)}${nx(r)}</div><div class="d days">${r.n}<small>days to go</small></div></article>`).join('')}</div>`;
+const A3 = () => `<div class="A3">${races.map(r => `<article class="card cA3${r.i === 0 ? ' next' : ''}" style="--c:${r.color}">
+  <div class="top">${badge(r)}<span class="chip">${r.date}</span></div>
+  <div class="nm">${esc(r.name)}${nx(r)}</div><span class="pill">${r.n} days to go</span></article>`).join('')}</div>`;
+const A4 = () => `<div class="A4">${races.map(r => `<article class="card cA4${r.i === 0 ? ' next' : ''}" style="--c:${r.color}">
+  <div class="cal"><i>${mon(r)}</i><b>${r.d.getDate()}</b></div>
+  <div><div class="nm">${esc(r.name)}${nx(r)}</div><div class="meta">${r.kind} · ${r.d.getFullYear()}</div><div class="d days">${r.n}<small>days to go</small></div></div></article>`).join('')}</div>`;
+const D2 = () => `<div class="D2">${races.map(r => `<article class="card rD2${r.i === 0 ? ' next' : ''}" style="--c:${r.color}">${badge(r)}
+  <div><div class="nm">${esc(r.name)}${nx(r)}</div><div class="meta">${r.date} · ${r.kind}</div></div>
+  <div class="d days">${r.n}<small>days to go</small></div></article>`).join('')}</div>`;
+const maxN = Math.max(...races.map(r => r.n));
+const D3 = () => `<div class="card D D3">${races.map(r => `<div class="rD3${r.i === 0 ? ' next' : ''}" style="--c:${r.i === 0 ? 'var(--accent)' : r.color}">${badge(r)}
+  <div><div class="nm">${esc(r.name)}${nx(r)}</div><div class="meta">${r.date} · ${r.kind}</div></div>
+  <div class="track"><i style="width:${Math.max(4, r.n / maxN * 100)}%"></i></div>
+  <div class="d">${r.n}<small>days</small></div></div>`).join('')}</div>`;
+const D4 = () => `<div class="card D4"><div class="gD4 h"><span>Race</span><span>Date</span><span>Type</span><span class="d">Days to go</span></div>${races.map(r => `<div class="gD4${r.i === 0 ? ' next' : ''}">
+  <div class="nmw">${badge(r, 14)}<span class="nm" style="font-size:var(--fs-sm)">${esc(r.name)}${nx(r)}</span></div>
+  <span class="dt">${r.date}</span><span class="kd">${r.kind}</span><span class="d">${r.n}</span></div>`).join('')}</div>`;
+
+const opts = [
+  ['A2. Colour wash', 'Like A, but the top of each card is washed with its sport colour instead of an edge. Teal for runs, blue for the triathlon. The next race has a blue outline.', A2],
+  ['A3. Outlined, days in a pill', 'Frosted cards with a thin outline in the sport colour. The days to go sit in a small pill at the bottom, filled blue for the next race.', A3],
+  ['A4. Calendar tile', 'Each card starts with a small calendar tile (MAR 21), so the date is the first thing you see. Name, type and days to go sit beside it. Three cards visible at a time.', A4],
+  ['D2. Separate rows', 'Like D, but each race is its own frosted row with a sport-coloured edge, so you get the list layout with the card feel of A.', D2],
+  ['D3. Countdown bars', 'One list card where each row has a bar showing how far away the race is. A short bar is soon, a long bar is far off, so the spacing of your season shows at a glance.', D3],
+  ['D4. Table', 'The most compact: a table with column headings (Race, Date, Type, Days to go). Reads like a schedule.', D4],
+  ['A. Frosted cards with a sport edge', 'Keeps the glass look you had, but each card gets a coloured edge for its sport and a firmer outline and shadow so it separates from the background without a fill.', A],
+  ['B. Timeline', 'No boxes at all. A line runs left to right with a marker per race, so the order and the gaps between races are the design. The next race is the filled blue marker.', B],
+  ['C. Next race feature', 'The next race gets the same blue panel as the Personal bests cards, with a big countdown. The other four sit beside it as small frosted cards.', C],
+  ['D. One list card', 'A single card with a row per race, styled like the ranked list on the Personal bests page. Takes the least width and works well on a phone with no sideways scrolling.', D]
+];
+document.getElementById('out').innerHTML = opts.map(([t, d, f]) => `<section class="opt"><h2>${t}</h2><p>${d}</p>${f()}</section>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+/* Styles for the active-days section (shared/heatmap.js), light health-app look. */
+.heat { position: relative; margin-bottom: var(--s4); }
+.hm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s4); }
+.hm-title { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); margin-bottom: 2px; }
+.hm-big { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; } /* one plain line: the number and "of 365 days" share the same style */
+
+
+.hm-scroll { margin-top: var(--s6); overflow-x: auto; padding-bottom: var(--s2); }
+.hm-grid { display: grid; gap: 3px; outline: none; }
+.hm-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.hm-body { display: flex; align-items: flex-start; gap: var(--s6); }
+.hm-year { flex: 1; min-width: 0; }
+.hm-month { flex: none; width: 236px; margin-top: var(--s6); padding-left: var(--s6); border-left: 1px solid var(--line-soft); }
+.hm-mhead { margin-bottom: var(--s3); }
+.hm-mtitle { display: block; font-size: var(--fs-sm); font-weight: 600; margin-bottom: 2px; }
+.hm-mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.hm-wd { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+.hm-c.mc { display: grid; place-items: center; width: 100%; padding: 0; border: 0; font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text); border-radius: 6px; }
+.hm-c.mc.l3, .hm-c.mc.l4 { color: #fff; }
+.hm-c.mc.l0 { color: var(--muted); }
+.hm-c.mc.off2 { background: none; color: #b3bac8; }
+.hm-c.mc.today { font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--text); }
+.hm-mgrid .hm-c[data-d] { cursor: pointer; }
+.hm-mgrid .hm-c.on { outline: 2px solid var(--text); outline-offset: 1px; }
+.hm-mgrid .hm-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hm-m { font-size: 11px; color: var(--muted); white-space: nowrap; align-self: end; padding-bottom: 2px; }
+.hm-y { border-top: 2px solid #c3cadb; padding-top: 3px; font-size: 11px; font-weight: 600; color: #8a93a6; line-height: 1.2; min-height: 18px; white-space: nowrap; }
+.hm-y em { position: sticky; left: 0; display: inline-block; font-style: normal; } /* stays visible while the phone calendar is scrolled sideways */
+.hm-y.now { border-top-color: var(--accent); color: #1d4ed8; }
+.hm-d { font-size: 11px; color: var(--muted); align-self: center; padding-right: var(--s2); }
+.hm-c { display: block; aspect-ratio: 1; border-radius: 4px; align-self: start; min-width: 0; }
+.hm-c.off { visibility: hidden; }
+.hm-c.l0 { background: rgba(120, 130, 160, .18); }
+.hm-c.l1 { background: #cfdfff; }
+.hm-c.l2 { background: #98bbff; }
+.hm-c.l3 { background: #5a8cf7; }
+.hm-c.l4 { background: #2358d9; }
+.hm-grid .hm-c[data-d] { cursor: pointer; }
+.hm-grid .hm-c.on { outline: 2px solid var(--text); outline-offset: 1px; }
+
+
+.hm-tip { position: absolute; z-index: 3; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(22, 24, 29, .14); padding: var(--s3) var(--s4); font-size: var(--fs-xs); min-width: 240px; max-width: 360px; opacity: 0; transition: opacity .12s; }
+.hm-tip.on { opacity: 1; }
+.hm-tt { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s2); }
+.hm-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s2); align-items: center; padding: 3px 0; }
+.hm-row b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: var(--s2); padding-top: var(--s2); font-size: var(--fs-sm); }
+.hm-rest { color: var(--muted); }
+
+/* Not enough room beside the 12-month grid: the month calendar goes underneath */
+@media (max-width: 1100px) {
+  .hm-body { flex-direction: column; gap: var(--s4); }
+  .hm-year { width: 100%; }
+  .hm-month { width: 100%; max-width: 320px; margin-top: 0; padding: var(--s4) 0 0; border-left: 0; border-top: 1px solid var(--line-soft); }
+}
+
+/* The header is the toggle. On desktop it looks like plain text (no arrow, not clickable). */
+.hm-toggle { display: block; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: default; }
+.hm-toggle:disabled { color: inherit; }
+.hm-lead { display: block; }
+.hm-lead > span { display: block; }
+.hm-chev { display: none; }
+
+/* Phone and small tablet: the calendar is folded away until the header is tapped. */
+@media (max-width: 900px) {
+  .hm-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .hm-chev { display: block; flex: none; color: var(--muted); transition: transform .15s; }
+  .heat:not(.collapsed) .hm-chev { transform: rotate(180deg); }
+  .hm-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+  .heat.collapsed .hm-body { display: none; }
+  .heat.collapsed .hm-head { margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-chev { transition: none; } }

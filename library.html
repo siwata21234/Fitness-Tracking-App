@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness tracker: Workout library</title>
+<meta name="claude:search" content="Workout library page for a bike, run and swim fitness tracker: ready-made sessions such as easy runs, tempo rides, intervals and endurance swims. Filter by sport or search, open one to see its steps, effort and zones, and add it to the training plan on a chosen day. Sample data only.">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  .eyebrow { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .page-title { display: block; margin-bottom: var(--s4); }
+  .page-title p { color: var(--muted); margin-top: var(--s1); }
+
+  /* ---- search and sport filter ---- */
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin: var(--s4) var(--s2) var(--s4); }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); flex-wrap: wrap; }
+  .seg button { padding: var(--s2) var(--s4); min-height: 36px; }
+  .seg button:focus-visible, .lib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .search { flex: 1; max-width: 320px; min-width: 200px; }
+  input, select { width: 100%; font: inherit; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 10px; min-height: 36px; }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input::placeholder { color: #8a93a5; }
+  input[aria-invalid="true"] { border-color: #d92d20; }
+  label { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .count { color: var(--muted); font-size: var(--fs-sm); margin: 0 var(--s2) var(--s3); }
+
+  /* ---- one section per sport, one card per workout ---- */
+  .sec { margin-bottom: var(--s6); }
+  .sec-head { display: flex; align-items: center; gap: var(--s2); margin: 0 var(--s2) var(--s3); font-size: var(--fs-md); font-weight: 600; }
+  .badge { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+  .badge.lg { width: 36px; height: 36px; }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4); }
+  .lib { display: flex; flex-direction: column; gap: var(--s3); width: 100%; padding: var(--s4) var(--s5, 20px); text-align: left; font: inherit; color: inherit; cursor: pointer; transition: transform .12s; }
+  .lib:hover { transform: translateY(-2px); }
+  .lib-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+  .lib-time { flex: none; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lib-name { display: block; font-weight: 600; font-size: var(--fs-md); line-height: 1.2; }
+  .lib-focus { display: block; font-size: var(--fs-xs); color: var(--muted); }
+  .lib-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .lib-stats span { display: block; background: var(--glass-panel); border-radius: var(--r-md); padding: var(--s2) var(--s3); font-weight: 600; font-size: var(--fs-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lib-stats small { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--muted); }
+  .lib-foot { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: var(--fs-xs); }
+  .lib-foot b { color: var(--accent); font-weight: 600; }
+  .empty { margin: var(--s6) var(--s2); color: var(--muted); }
+
+  /* ---- popup (same look as the Plan page popups) ---- */
+  dialog { margin: auto; border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s6); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #fff; color: var(--text); box-shadow: 0 16px 48px rgba(22, 24, 29, .18); }
+  dialog::backdrop { background: rgba(22, 24, 29, .35); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s4); }
+  .dlg-head h2 { font-size: var(--fs-lg); font-weight: 600; }
+  .d-when { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 2px; }
+  .d-tags { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s3); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+  .dt { background: var(--card); border-radius: var(--r-md); padding: var(--s2) var(--s3); }
+  .dt .l { font-size: var(--fs-xs); color: var(--muted); } .dt .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dsec { font-size: var(--fs-md); font-weight: 600; margin: var(--s4) 0 var(--s2); }
+  .wsteps { list-style: none; margin: 0; padding: 0; }
+  .wsteps li { display: flex; gap: var(--s3); align-items: center; padding: var(--s2) 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-sm); }
+  .wsteps li:last-child { border-bottom: 0; }
+  .wsteps .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--card); color: var(--muted); font-size: var(--fs-xs); display: grid; place-items: center; }
+  .d-note { color: var(--muted); font-size: var(--fs-sm); margin: var(--s3) 0 0; }
+  .zones div { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-sm); padding: 2px 0; }
+  .zones span:first-child { color: var(--muted); } .zones span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .add-box { margin-top: var(--s5, 20px); padding-top: var(--s4); border-top: 1px solid var(--line-soft); }
+  .add-row { display: flex; gap: var(--s2); align-items: flex-end; }
+  .add-row > div:first-child { flex: 1; }
+  .d-foot { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--s2); min-height: 18px; }
+  .d-foot.err { color: #b42318; } .d-foot a { color: var(--accent); font-weight: 600; }
+  .copy-row { margin-top: var(--s2); }
+
+  @media (max-width: 700px) { .page-title h1 { font-size: var(--fs-xl); } .search { max-width: none; } }
+  @media (prefers-reduced-motion: reduce) { .lib { transition: none; } }
+</style>
+</head>
+<body>
+<main class="main"><div class="wrap">
+  <div class="page-title"><div class="eyebrow">Plan</div><h1>Workout library</h1></div>
+
+  <div class="toolbar">
+    <div class="search"><input id="q" type="search" placeholder="Search workouts" aria-label="Search workouts"></div>
+    <div class="seg" id="sport" role="group" aria-label="Filter by sport"></div>
+  </div>
+  <p class="count" id="count" role="status"></p>
+  <div id="content"></div>
+</div></main>
+
+<dialog id="dlg" aria-labelledby="dlg-h"><div id="dlg-body"></div></dialog>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/workouts.js"></script>
+<script src="shared/library.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  WO.shell('plan', 'library.html');
+  const { SPORTS, ORDER, TODAY, esc, fmtDur, addDays, iso, parse } = WO;
+  const $ = id => document.getElementById(id);
+  const FIRST = iso(addDays(TODAY, 1)), LAST = '2027-12-31'; // the plan runs to the end of 2027
+  let sport = 'all', query = '';
+
+  const dist = w => `${WO.fmtDist(w)} ${WO.distUnit(w.sport)}`;
+  const badge = (sp, lg) => `<span class="badge${lg ? ' lg' : ''}" style="background:var(--${sp})">${WO.icon(sp, lg ? 20 : 16)}</span>`;
+
+  // ----- filter chips and the card list -----
+  function render() {
+    $('sport').innerHTML = [['all', 'All'], ...ORDER.map(s => [s, SPORTS[s].label])].map(([k, l]) => `<button data-s="${k}" aria-pressed="${k === sport}">${l}</button>`).join('');
+    const q = query.trim().toLowerCase();
+    const list = WO.LIBRARY.filter(w => (sport === 'all' || w.sport === sport) && (!q || `${w.title} ${w.focus} ${SPORTS[w.sport].label}`.toLowerCase().includes(q)));
+    $('count').textContent = `${list.length} ${list.length === 1 ? 'workout' : 'workouts'}`;
+    if (!list.length) { $('content').innerHTML = '<p class="empty">No workouts match. Clear the search or pick another sport.</p>'; return; }
+    $('content').innerHTML = ORDER.filter(s => list.some(w => w.sport === s)).map(s => {
+      const cards = list.filter(w => w.sport === s).map(w => {
+        const f = WO.sessionInfo(w);
+        return `<button type="button" class="card lib" data-id="${w.id}" aria-label="${esc(w.title)}, ${dist(w)}, ${fmtDur(w.min)}. Open details">
+          <span class="lib-top"><span><span class="lib-name">${esc(w.title)}</span><span class="lib-focus">${esc(w.focus)}</span></span><span class="lib-time" title="Estimated time">${fmtDur(w.min)}</span></span>
+          <span class="lib-stats"><span>${dist(w)}<small>Distance</small></span><span>${f.level.name}<small>Intensity</small></span></span>
+          <span class="lib-foot"><span>${f.steps.length} ${f.steps.length === 1 ? 'step' : 'steps'}</span><b>View and add</b></span></button>`;
+      }).join('');
+      return `<section class="sec" aria-label="${SPORTS[s].label} workouts"><h2 class="sec-head">${badge(s)}${SPORTS[s].label}</h2><div class="lgrid">${cards}</div></section>`;
+    }).join('');
+  }
+  $('sport').onclick = e => { const b = e.target.closest('button'); if (b) { sport = b.dataset.s; render(); } };
+  $('q').oninput = e => { query = e.target.value; render(); };
+  $('content').onclick = e => { const c = e.target.closest('.lib'); if (c) openDetail(c.dataset.id); };
+
+  // ----- popup: steps, zones and "add to plan" -----
+  function openDetail(id) {
+    const w = WO.LIBRARY.find(x => x.id === id), f = WO.sessionInfo(w);
+    $('dlg-body').innerHTML = `
+      <div class="dlg-head"><div><div class="d-when">${esc(w.focus)}</div><h2 id="dlg-h">${esc(w.title)}</h2></div>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="d-tags">${WO.tag(w.sport)}<span class="pill">${f.level.name}, RPE ${f.rpe}</span></div>
+      <div class="tiles">${f.tiles.map(t => `<div class="dt"><div class="l">${t[0]}</div><div class="v">${t[1]}</div></div>`).join('')}</div>
+      <h3 class="dsec">Workout</h3><ol class="wsteps">${f.steps.map((s, i) => `<li><span class="n">${i + 1}</span>${esc(s)}</li>`).join('')}</ol>
+      <p class="d-note">${esc(f.note)}</p>
+      <h3 class="dsec">Zones for this session</h3><div class="zones">${f.zones.map(z => `<div><span>${esc(z[0])}</span><span>${z[1]}</span></div>`).join('')}</div>
+      <div class="add-box">
+        <div class="add-row"><div><label for="d-date">Add to plan on</label><input id="d-date" type="date" min="${FIRST}" max="${LAST}" value="${FIRST}"></div>
+          <button type="button" class="btn primary" id="d-add">Add to plan</button></div>
+        <div class="d-foot" id="d-msg" role="status"></div>
+        <div class="copy-row"><button type="button" class="btn" id="d-copy">Copy steps</button></div>
+        <div class="d-foot">Paste the steps into your watch app’s workout builder.</div>
+      </div>`;
+    const dlg = $('dlg'); if (!dlg.open) dlg.showModal();
+    const msg = (t, err) => { $('d-msg').className = 'd-foot' + (err ? ' err' : ''); $('d-msg').innerHTML = t; };
+    $('d-add').onclick = () => {
+      const date = $('d-date').value, ok = date >= FIRST && date <= LAST;
+      $('d-date').setAttribute('aria-invalid', !ok);
+      if (!ok) return msg(`Pick a day from ${WO.fmtShort(parse(FIRST))}, ${parse(FIRST).getFullYear()} to ${WO.fmtShort(parse(LAST))}, ${parse(LAST).getFullYear()}.`, true);
+      WO.addPlanned(date, w.sport, w.title, w.km, w.kind);
+      const d = parse(date);
+      msg(`Added to ${WO.WEEKDAYS[(d.getDay() + 6) % 7]}, ${WO.fmtShort(d)}. <a href="plan.html">Open the plan</a>`);
+    };
+    $('d-copy').onclick = async e => {
+      try { await navigator.clipboard.writeText(f.copy); e.target.textContent = 'Copied'; } catch (err) { e.target.textContent = 'Copy not allowed here'; }
+    };
+  }
+  $('dlg').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('[data-close]')) $('dlg').close(); });
+
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness tracker: Dashboard</title>
+<meta name="claude:search" content="Light health-app style fitness dashboard for bike, run and swim with an active-days calendar, weekly hours, training volume charts and a list of upcoming sessions. Sample data only. Resembles a wearable companion app.">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="shared/heatmap.css">
+<style>
+  .group-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin: 0 var(--s2) var(--s3); }
+  .group-head h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
+  /* One row that scrolls sideways, so every upcoming race is reachable. Three cards fit; with more, a
+     fourth peeks in (3.3 visible) to show there is more to scroll to. The padding stops card shadows being clipped. */
+  .race-row { --vis: 3; display: flex; gap: var(--s4); overflow-x: auto; scroll-snap-type: x proximity; padding: var(--s1) var(--s1) var(--s3); margin: calc(var(--s1) * -1) calc(var(--s1) * -1) 0; scrollbar-width: none; }
+  .race-row.many { --vis: 3.3; }
+  
+  /* Race card: a small calendar tile (month over day) in the sport colour, then name, type and countdown */
+  .race { flex: 0 0 calc((100% - (var(--vis) - 1) * var(--s4)) / var(--vis)); scroll-snap-align: start; display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 10px 30px rgba(60, 50, 130, .14), inset 0 1px 0 #fff; }
+  .cal { flex: none; width: 54px; border-radius: 12px; overflow: hidden; text-align: center; background: #fff; box-shadow: 0 2px 8px rgba(60, 50, 130, .14); }
+  .cal i { display: block; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #fff; background: var(--c); padding: 3px 0; }
+  .cal b { display: block; font-size: 22px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .race-name { font-weight: 600; font-size: var(--fs-md); line-height: 1.25; }
+  .race-meta { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
+  .race-days { font-size: var(--fs-md); font-weight: 500; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .race-days small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .badge { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+  .badge.tri { width: auto; padding: 0 9px; gap: 1px; border-radius: 99px; display: inline-flex; align-items: center; } /* three sport icons */
+  .grid-12 { margin-top: var(--s4); }
+  .ring-wrap { display: grid; place-items: center; margin: var(--s4) 0; }
+  .ring { position: relative; width: 168px; height: 168px; }
+  .ring-in { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ring-in b { display: block; font-size: 32px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ring-in span { font-size: var(--fs-sm); color: var(--muted); }
+  .rrow { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
+  .rrow:last-child { border-bottom: 0; padding-bottom: 0; } .rrow:first-child { padding-top: 0; }
+  .rrow, .rhead { display: grid; grid-template-columns: minmax(0, 1fr) 56px 44px 68px; column-gap: var(--s2); }
+  .rrow em, .rrow b, .rhead span { text-align: right; }
+  .rrow em { font-style: normal; color: var(--muted); font-size: var(--fs-sm); }
+  .rhead { padding-bottom: var(--s2); border-bottom: 1px solid var(--line-soft); font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .rrow:first-of-type { padding-top: 10px; }
+  .rrow span { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text); font-weight: 500; }
+  .rrow i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; flex: none; }
+  .rrow b { font-weight: 400; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+  .group { margin-top: var(--s8); }
+  .group > h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0 var(--s2) var(--s3); }
+  #heat { margin-bottom: 0; }
+  .wbars { display: flex; gap: var(--s2); }
+  .wcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s2); font-size: var(--fs-xs); color: var(--muted); min-width: 0; }
+  .wtrack { position: relative; width: 100%; height: 168px; background: var(--track); border-radius: var(--r-md); overflow: hidden; }
+  .wcol { cursor: pointer; outline: none; }
+  .wcol:focus-visible .wtrack, .wcol.sel .wtrack { box-shadow: 0 0 0 2px var(--accent); }
+  .wstack { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; gap: 1px; border-radius: var(--r-md); overflow: hidden; min-height: 6px; }
+  .wstack i { display: block; min-height: 3px; }
+  .wstack.plan { border: 2px dashed var(--accent); gap: 0; background: #fff; }
+  #wk-panel { position: relative; }
+  .wk-tip { position: absolute; z-index: 3; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(22, 24, 29, .16); padding: var(--s3) var(--s4); font-size: var(--fs-xs); width: 190px; opacity: 0; transition: opacity .12s; }
+  .wk-tip.on { opacity: 1; }
+  .wk-tip-title { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s2); display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+  .wk-tip-plan { font-size: 11px; font-weight: 600; background: var(--accent-soft); color: #1f4fc7; border-radius: 99px; padding: 1px 8px; }
+  .wk-tip-row { display: flex; gap: var(--s2); align-items: flex-start; padding: 4px 0; }
+  .wk-tip-row .dot { margin-top: 5px; flex: none; }
+  .wk-tip-row b { display: block; font-weight: 600; font-size: var(--fs-sm); } .wk-tip-row em { font-style: normal; color: var(--muted); }
+  .wk-tip-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line-soft); margin-top: var(--s2); padding-top: var(--s2); color: var(--muted); } .wk-tip-total b { color: var(--text); }
+  .wcol.today { color: var(--text); font-weight: 700; }
+
+  /* the chart fills whatever height the card gets from the row, never shorter than 250px */
+  .vol-panel { flex: 1; display: flex; flex-direction: column; }
+  .vol-wrap { position: relative; flex: 1; min-height: 250px; }
+  #vol { position: absolute; inset: 0; }
+  .route { width: 100%; height: 140px; display: block; }
+  .mini { display: flex; justify-content: space-between; gap: var(--s2); margin-top: var(--s3); }
+  .mini div { font-size: var(--fs-xs); color: var(--muted); } .mini b { display: block; font-size: var(--fs-md); color: var(--text); font-variant-numeric: tabular-nums; }
+
+  .sp { padding: var(--s3) 0; border-bottom: 1px solid var(--line-soft); }
+  .sp:first-child { padding-top: 0; } .sp:last-child { border-bottom: 0; padding-bottom: 0; }
+  .sp-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s2); font-variant-numeric: tabular-nums; gap: var(--s2); }
+  .sp-top > span:first-child { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 600; }
+  .bar { height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 99px; }
+
+  /* Coming up must not set the row height: its list fills whatever height This week needs, then scrolls */
+  .col-fill { display: flex; flex-direction: column; }
+  .alerts-wrap { position: relative; flex: 1; min-height: 0; }
+  .alerts { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s2); }
+  /* Latest activity: last 7 days as rows; a row opens to show the route and numbers */
+  .lrow { background: #fff; border-radius: var(--r-md); }
+  .lrow-head { display: flex; align-items: center; gap: var(--s2); width: 100%; padding: var(--s3); border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: var(--r-md); }
+  .lrow-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .lrow-head .badge { flex: none; }
+  .lrow-main { flex: 1; min-width: 0; }
+  .lrow-main b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow-main span { display: block; color: var(--muted); font-size: var(--fs-xs); }
+  .lrow-head .fold-chev { display: block; transition: transform .15s; }
+  .lrow.open .fold-chev { transform: rotate(180deg); }
+  .lrow-body { display: none; padding: 0 var(--s3) var(--s3); } .lrow.open .lrow-body { display: block; }
+  .lrow-body .route { height: 110px; }
+  .lrow-body .mini { margin-top: var(--s2); }
+  .lrow-body .nr { color: var(--muted); font-size: var(--fs-sm); margin-bottom: var(--s2); }
+  .tools { display: flex; gap: var(--s2); flex-wrap: wrap; }
+
+  /* Coming up: on desktop a plain card header; on phones the header is a fold toggle (same pattern as Active days) */
+  .fold-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .fold-toggle { display: block; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: default; margin-bottom: 12px; }
+  .fold-toggle:disabled { color: inherit; }
+  .fold-lead, .fold-lead > span { display: block; }
+  .fold-chev { display: none; }
+  .fold-lead .big { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); line-height: inherit; letter-spacing: 0; } /* same small muted line as Latest activity */
+  #coming-slot { display: none; } /* phones only: Coming up moves here under its own heading */
+
+  /* Desktop: Latest activity and Coming up are the same width (14 columns: 6 + 4 + 4) */
+  @media (min-width: 1101px) {
+    #week-group .grid-12 { grid-template-columns: repeat(14, 1fr); }
+    #week-group .grid-12 > :nth-child(1) { grid-column: span 6; }
+    #week-group .grid-12 > :nth-child(2), #week-group .grid-12 > :nth-child(3) { grid-column: span 4; }
+  }
+  @media (max-width: 1100px) { .alerts-wrap { min-height: 320px; } }
+  @media (max-width: 900px) {
+    #coming-slot { display: block; }
+    #coming-slot .card { margin-bottom: 0; }
+    .fold-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-bottom: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+    .fold-lead .ct { margin-bottom: 2px; }
+    .fold-lead .big { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
+    .fold-lead .big small { font-size: inherit; margin-left: 0; }
+    .fold-chev { display: block; flex: none; color: var(--muted); transition: transform .15s; }
+    .fold:not(.collapsed) > .fold-toggle .fold-chev { transform: rotate(180deg); } /* only the card header arrow, not the row arrows inside */
+    .fold:not(.collapsed) .fold-toggle { margin-bottom: var(--s3); }
+    .fold.collapsed .fold-body { display: none; }
+    .alerts-wrap { min-height: 0; }
+    .alerts { position: static; overflow: visible; } /* on a phone the list just flows; no inner scrolling */
+  }
+  @media (prefers-reduced-motion: reduce) { .fold-chev, .lrow-head .fold-chev { transition: none; } }
+  @media (max-width: 1100px) { .race-row { --vis: 2; } .race-row.many { --vis: 2.3; } }
+  @media (max-width: 560px) { .race-row, .race-row.many { --vis: 1.15; } .race { padding: 12px 14px; gap: 14px; } }
+</style>
+</head>
+<body>
+<main class="main"><div class="wrap">
+
+  <div class="group" style="margin-top:0">
+    <div class="group-head"><h2>Upcoming races</h2><span class="muted" id="date" style="font-size:var(--fs-sm)"></span></div>
+    <div class="race-row" id="races"></div>
+  </div>
+
+  <div class="group" id="coming-slot"><h2>Upcoming training</h2></div>
+
+  <div class="group" id="week-group">
+    <h2>This week and next</h2>
+    <section class="grid-12" style="margin-top:0">
+    <div class="card c5">
+      <div class="card-head" style="margin-bottom:12px">
+        <div><div class="ct">This week</div><div class="big" id="wk-total"></div></div>
+        <div class="datepill"><button id="w-prev" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span id="w-label"></span><button id="w-next" aria-label="Next week"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
+      </div>
+      <div class="panel" id="wk-panel"><div id="wk-legend" style="margin-bottom:12px"></div><div class="wbars" id="wk"></div><div class="wk-tip" id="wk-tip" role="status"></div></div>
+    </div>
+    <div class="card c3 col-fill">
+      <div class="ct">Latest activity</div>
+      <div class="big" id="latest-big" style="font-size:var(--fs-sm);font-weight:400;color:var(--muted);margin-bottom:12px"></div>
+      <div class="alerts-wrap"><div class="alerts" id="latest" tabindex="0" aria-label="Activities in the last 7 days"></div></div>
+    </div>
+    <div class="card c4 col-fill fold collapsed" id="coming">
+      <button type="button" class="fold-toggle" id="coming-toggle" aria-expanded="false" aria-controls="coming-body">
+        <span class="fold-lead"><span class="ct">Coming up</span><span class="big" id="next-big"></span></span>
+        <svg class="fold-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+      </button>
+      <div class="fold-body" id="coming-body"><div class="alerts-wrap"><div class="alerts" id="next" tabindex="0" aria-label="Upcoming sessions"></div></div></div>
+    </div>
+    </section>
+  </div>
+
+  <div class="group" id="history-group">
+    <h2>Training history</h2>
+    <section class="card" id="heat" aria-label="Active days"></section>
+    <section class="grid-12">
+    <div class="card c4">
+      <div class="card-head" style="margin-bottom:0">
+        <div><div class="ct" id="ytd-ct"></div><div class="big" id="ytd-big" style="font-size:var(--fs-md);font-weight:400"></div></div>
+        <div class="datepill"><button id="y-prev" aria-label="Previous year"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span id="y-label"></span><button id="y-next" aria-label="Next year"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
+      </div>
+      <div class="ring-wrap" id="ytd-ring"></div>
+      <div class="panel" id="ytd"></div>
+    </div>
+    <div class="card c8 col-fill">
+      <div class="card-head">
+        <div><div class="ct">Training volume</div><div class="big" id="vol-total"></div></div>
+        <div class="tools">
+          <div class="seg" id="unit"><button data-u="week" aria-pressed="true">Weeks</button><button data-u="month" aria-pressed="false">Months</button></div>
+          <div class="seg" id="metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
+        </div>
+      </div>
+      <div class="panel vol-panel"><div id="legend" style="margin-bottom:8px"></div><div class="vol-wrap"><div id="vol"></div></div></div>
+    </div>
+    </section>
+  </div>
+
+</div></main>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script src="shared/heatmap.js"></script>
+<script>
+  WO.shell('dashboard');
+  const { SPORTS, ORDER, TODAY, fmtDur, fmtMi, addDays, iso } = WO;
+  const $ = id => document.getElementById(id);
+  let unit = 'week', metric = 'hrs', wOff = 0;
+
+  $('date').textContent = `${WO.WEEKDAYS[(TODAY.getDay() + 6) % 7]}, ${WO.fmtShort(TODAY)}`;
+  // Races come from WO.RACES in shared/plan.js (placeholders until COROS is connected).
+  const upcoming = WO.RACES.filter(r => WO.parse(r.date) >= TODAY);
+  $('races').classList.toggle('many', upcoming.length > 3);
+  const race = upcoming[0], toRace = WO.daysBetween(TODAY, WO.parse(race.date));
+  const kindColor = { Run: 'var(--run)', Triathlon: 'var(--accent)' };
+  $('races').innerHTML = upcoming.map((r, k) => { const d = WO.parse(r.date), n = WO.daysBetween(TODAY, d);
+    return `<article class="card race" style="--c:${kindColor[r.kind] || 'var(--warn)'}"><div class="cal"><i>${d.toLocaleString('en-US', { month: 'short' }).toUpperCase()}</i><b>${d.getDate()}</b></div>
+      <div><div class="race-name">${WO.esc(r.name)}</div><div class="race-meta">${r.kind} · ${d.getFullYear()}</div>
+      <div class="race-days">${n}<small>days to go</small></div></div></article>`; }).join('');
+
+  // ----- this week: hours per day, coloured by sport, hover for the day's activities -----
+  const wkItems = d => d <= TODAY
+    ? WO.inRange(d, d).map(a => ({ sport: a.sport, name: a.name, km: a.km, min: a.min }))
+    : WO.plannedIn(d, d).map(p => ({ sport: p.sport || 'race', name: p.title, km: p.km, min: p.min, planned: true }));
+  const sportColor = sp => sp === 'race' ? 'var(--warn)' : `var(--${sp})`;
+  const wkTip = () => $('wk-tip');
+  function showWkTip(col) {
+    const d = WO.parse(col.dataset.d), items = wkItems(d), tip = wkTip(), panel = $('wk-panel');
+    const total = items.reduce((s, x) => s + x.min, 0), planned = d > TODAY;
+    tip.innerHTML = `<div class="wk-tip-title">${WO.fmtDay(d)}${planned ? '<span class="wk-tip-plan">Planned</span>' : ''}</div>` +
+      (items.length ? items.map(x => `<div class="wk-tip-row"><i class="dot" style="background:${sportColor(x.sport)}"></i><span><b>${WO.esc(x.name)}</b><em>${WO.fmtDistU(x.km, x.sport)}, ${fmtDur(x.min)}</em></span></div>`).join('') +
+        `<div class="wk-tip-total"><span>Total time</span><b>${fmtDur(total)}</b></div>` : `<div class="muted">${planned ? 'Rest day in the plan' : 'No activity'}</div>`);
+    tip.classList.add('on');
+    const pr = panel.getBoundingClientRect(), cr = col.getBoundingClientRect(), tw = tip.offsetWidth;
+    // sit beside the bar (not over it): right of the first three days, left of the last three, centred on Thursday
+    const k = [...col.parentNode.children].indexOf(col), x0 = cr.left - pr.left, side = k < 3 ? x0 + cr.width + 6 : k > 3 ? x0 - tw - 6 : x0 + cr.width / 2 - tw / 2;
+    tip.style.left = Math.max(0, Math.min(pr.width - tw, side)) + 'px';
+    tip.style.top = '40px';
+    document.querySelectorAll('.wcol.sel').forEach(c => c.classList.remove('sel')); col.classList.add('sel');
+  }
+  function hideWkTip() { wkTip().classList.remove('on'); document.querySelectorAll('.wcol.sel').forEach(c => c.classList.remove('sel')); }
+
+  function week() {
+    const ws = addDays(WO.weekStart(TODAY), -7 * wOff), days = [...Array(7)].map((_, k) => addDays(ws, k));
+    const lists = days.map(wkItems), mins = lists.map(l => l.reduce((s, x) => s + x.min, 0));
+    const done = days.reduce((s, d, k) => d <= TODAY ? s + mins[k] : s, 0);
+    const peak = Math.max(...mins, 60);
+    $('wk-total').innerHTML = `${fmtDur(done)} <small>done</small>`;
+    $('w-label').textContent = `${WO.fmtShort(ws)} - ${WO.fmtShort(addDays(ws, 6))}`;
+    $('w-prev').disabled = addDays(ws, -7) < WO.DATA_START; $('w-next').disabled = wOff === 0;
+    $('wk-legend').innerHTML = WO.legend(ORDER);
+    hideWkTip();
+    $('wk').innerHTML = days.map((d, k) => {
+      const planned = d > TODAY, lbl = `${WO.fmtDay(d)}: ${fmtDur(mins[k])}${planned ? ' planned' : ''}. Show details.`;
+      // one segment per sport (planned days keep one segment per session), stacked bike, run, swim from the bottom
+      const bySport = {}; lists[k].forEach(x => { bySport[x.sport] = (bySport[x.sport] || 0) + x.min; });
+      const segs = [...ORDER, 'race'].filter(sp => bySport[sp]).map(sp => `<i style="flex:${bySport[sp]};background:${planned ? `color-mix(in srgb, ${sportColor(sp)} 30%, #fff)` : sportColor(sp)}"></i>`).join('');
+      const first = lists[k][0];
+      return `<div class="wcol${d.getTime() === TODAY.getTime() ? ' today' : ''}" data-d="${iso(d)}" tabindex="0" role="button" aria-label="${lbl}"><div class="wtrack">${mins[k] ? `<div class="wstack${planned ? ' plan' : ''}" style="height:${Math.max(mins[k] / peak * 100, 4)}%;${planned ? `border-color:${sportColor(first.sport)}` : ''}">${segs}</div>` : ''}</div>${WO.WEEKDAYS[k].slice(0, 3)}</div>`; }).join('');
+    $('wk').querySelectorAll('.wcol').forEach(c => {
+      c.onmouseenter = c.onfocus = () => showWkTip(c);
+      c.onmouseleave = c.onblur = hideWkTip;
+      c.onclick = () => c.classList.contains('sel') ? hideWkTip() : showWkTip(c); // tap on a phone
+    });
+  }
+  $('w-prev').onclick = () => { wOff++; week(); };
+  $('w-next').onclick = () => { wOff--; week(); };
+
+  // ----- latest activity: the last 7 days, newest first; each row opens to a made-up route and the numbers -----
+  const recent = WO.inRange(addDays(TODAY, -6), TODAY).sort((x, y) => y.date < x.date ? -1 : y.date > x.date ? 1 : y.id - x.id);
+  $('latest-big').innerHTML = `<b>${recent.length} ${recent.length === 1 ? 'activity' : 'activities'}</b> in the last 7 days`;
+  function route(a) {
+    const pts = [...Array(90)].map((_, k) => { const t = k / 90 * 2 * Math.PI, r = 1 + .28 * Math.sin(2 * t + a.id) + .18 * Math.sin(3 * t + a.id * 2) + .07 * Math.sin(5 * t); return [100 + 62 * r * Math.cos(t) * .95, 60 + 38 * r * Math.sin(t)]; });
+    const path = pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+    return `<svg class="route" viewBox="0 0 200 120" role="img" aria-label="Route outline"><polyline points="${path} ${pts[0].join(',')}" fill="none" stroke="var(--${a.sport})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4.5" fill="#16181d"/></svg>`;
+  }
+  // One row for both lists: sport badge, name, date and distance; opens to the route and three numbers.
+  const row = (id, x, name, third) => `<div class="lrow"><button type="button" class="lrow-head" aria-expanded="false" aria-controls="${id}">
+      <span class="badge" style="background:var(--${x.sport})">${WO.icon(x.sport, 20)}</span>
+      <span class="lrow-main"><b>${WO.esc(name)}</b><span>${WO.fmtDay(WO.parse(x.date))} · ${WO.fmtDist(x)} ${WO.distUnit(x.sport)}</span></span>
+      <svg class="fold-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+    <div class="lrow-body" id="${id}">${x.sport === 'swim' ? '' : route(x)}
+      <div class="mini"><div><b>${WO.fmtDist(x)} ${WO.distUnit(x.sport)}</b>Distance</div><div><b>${fmtDur(x.min)}</b>Time</div><div><b>${third[0]}</b>${third[1]}</div></div></div></div>`;
+  $('latest').innerHTML = recent.length ? recent.map((a, k) => row('lb-' + k, a, a.name, [a.hr, 'Avg bpm'])).join('') : '<p class="muted">No activities in the last 7 days.</p>';
+  $('latest').onclick = e => { const h = e.target.closest('.lrow-head'); if (h) h.setAttribute('aria-expanded', h.parentNode.classList.toggle('open')); };
+
+  // ----- volume -----
+  function volume() {
+    document.querySelectorAll('#unit button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === unit));
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    const bs = unit === 'week' ? WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4) : WO.buckets('month', new Date(TODAY.getFullYear(), TODAY.getMonth() - 11, 1), 12);
+    const all = WO.totals(bs.flatMap(b => b.list || []));
+    $('vol-total').innerHTML = metric === 'km' ? `${fmtMi(all.km)} <small>mi, last ${bs.length} ${unit}s</small>` : `${fmtDur(all.min)} <small>last ${bs.length} ${unit}s</small>`;
+    $('legend').innerHTML = WO.legend(ORDER);
+    WO.stackedBars($('vol'), bs, { metric, height: Math.max($('vol').clientHeight, 250), pill: true, barMax: unit === 'week' ? 110 : 40, fill: unit === 'week' ? 0.74 : 0.62, ariaLabel: `${metric === 'km' ? 'Distance' : 'Time'} per ${unit}` });
+  }
+  document.querySelectorAll('#unit button').forEach(b => b.onclick = () => { unit = b.dataset.u; volume(); });
+  document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.m; volume(); });
+
+  // ----- year so far: distance is the headline, hours sit beside it -----
+  const mi = km => Math.round(km * WO.MI).toLocaleString('en-US');
+  const thisYear = TODAY.getFullYear(); let year = thisYear;
+  function ytd() {
+    const y = WO.totals(WO.inRange(new Date(year, 0, 1), year === thisYear ? TODAY : new Date(year, 11, 31)));
+    $('ytd-ct').textContent = year === thisYear ? `${year} so far` : `${year} total`;
+    $('y-label').textContent = year;
+    $('y-prev').disabled = year - 1 <= WO.DATA_START.getFullYear(); $('y-next').disabled = year === thisYear;
+    $('ytd-big').innerHTML = `${Math.round(y.min / 60)} hours across ${y.count} activities`;
+    const size = 168, stroke = 14, r = (size - stroke) / 2, C = 2 * Math.PI * r, gap = 0.05;
+    // arc length follows each sport's share of distance, with a small minimum so swim stays visible
+    const raw = ORDER.map(sp => Math.max(y.bySport[sp].km / (y.km || 1), 0.07)), tot = raw.reduce((a, b) => a + b, 0);
+    let at = 0, svg = y.km ? '' : `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>`; // empty year: a plain grey ring
+    if (y.km)
+    ORDER.forEach((sp, k) => { const frac = raw[k] / tot, len = (frac - gap) * C, start = at * C; at += frac;
+      svg += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--${sp})" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-start}" transform="rotate(-90 ${size / 2} ${size / 2})"/>`; });
+    $('ytd-ring').innerHTML = `<div class="ring"><svg width="${size}" height="${size}" role="img" aria-label="${mi(y.km)} miles in ${year}">${svg}</svg><div class="ring-in"><div><b>${mi(y.km)}</b><span>miles</span></div></div></div>`;
+    $('ytd').innerHTML = '<div class="rhead"><span></span><span>Miles</span><span>Hours</span><span>Activities</span></div>' + ORDER.map(sp => { const s = y.bySport[sp];
+      return `<div class="rrow"><span><i style="background:var(--${sp})"></i>${SPORTS[sp].label}</span><b>${mi(s.km)}</b><em>${Math.round(s.min / 60)}</em><em>${s.count}</em></div>`; }).join('');
+  }
+  $('y-prev').onclick = () => { year--; ytd(); };
+  $('y-next').onclick = () => { year++; ytd(); };
+  ytd();
+
+  // ----- coming up: on phone widths it sits above Training history and starts folded; on desktop it stays in the grid -----
+  (function () {
+    const card = $('coming'), toggle = $('coming-toggle'), homeParent = card.parentNode, homeNext = card.nextSibling, mq = matchMedia('(max-width: 900px)');
+    const place = () => {
+      if (mq.matches) $('coming-slot').appendChild(card); else homeParent.insertBefore(card, homeNext);
+      // phone keeps the old order: Training history, then This week and next
+      const hist = $('history-group'), wk = $('week-group'); if (mq.matches) hist.after(wk); else hist.before(wk);
+      toggle.disabled = !mq.matches; // not a button on desktop, where the list is always shown
+    };
+    toggle.addEventListener('click', () => { const open = card.classList.toggle('collapsed') === false; toggle.setAttribute('aria-expanded', open); });
+    mq.addEventListener('change', place); place();
+  })();
+
+  // ----- coming up: the planned sessions in the next 7 days (races are not listed), same rows as Latest activity -----
+  const sessions = WO.plannedIn(addDays(TODAY, 1), addDays(TODAY, 7)).filter(x => !x.race);
+  $('next-big').innerHTML = `<b>${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}</b> in the next 7 days`;
+  $('next').innerHTML = sessions.length ? sessions.map((s, k) => row('nb-' + k, s, s.title, [s.kind, 'Type'])).join('') : '<p class="muted">No sessions planned in the next 7 days.</p>';
+  $('next').onclick = $('latest').onclick;
+
+  function renderAll() { volume(); }
+  WO.onResize(renderAll);
+  week(); renderAll();
+  WO.heatmap($('heat'));</script>
+</body>
+</html>

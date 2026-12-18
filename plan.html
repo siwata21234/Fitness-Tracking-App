@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness tracker: Plan</title>
+<meta name="claude:search" content="Light health-app style training-plan calendar for 2027 with a season overview of phases and races, week and month views, a session detail popup and an add-workout popup. Sample data only. Resembles a triathlon coaching calendar.">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  .eyebrow { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .page-title { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
+  .card + .card { margin-top: var(--s4); }
+
+  /* season at a glance: lanes for races, phases and weekly hours, drawn as one SVG. On phones the card folds away. */
+  .legend-note { color: var(--muted); font-size: var(--fs-xs); }
+  .sfold-toggle { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: default; margin-bottom: 12px; }
+  .sfold-toggle:disabled { color: inherit; opacity: 1; }
+  .sfold-chev { display: none; }
+  .strip { margin-top: var(--s2); }
+  .strip svg { display: block; }
+  .strip .ax { font-size: 11px; fill: #6b7385; }
+  .strip .rowlab { font-size: 11px; font-weight: 600; fill: #6b7385; }
+  .strip .lbl { font-size: 11px; font-weight: 600; fill: var(--text); }
+  .strip .pin { font-size: 11px; font-weight: 700; fill: #3a2a00; }
+  .wkbar { cursor: pointer; } .wkbar:hover { opacity: .7; } .wkbar.sel { fill: var(--accent); }
+  .wkbar:focus-visible { outline: 2px solid var(--accent); }
+  @media (max-width: 900px) {
+    .sfold-toggle { align-items: center; margin-bottom: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .sfold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+    .sfold-chev { display: block; flex: none; color: var(--muted); transition: transform .15s; }
+    .sfold:not(.collapsed) .sfold-chev { transform: rotate(180deg); }
+    .sfold:not(.collapsed) .sfold-toggle { margin-bottom: 12px; }
+    .sfold.collapsed .sfold-body { display: none; }
+    .strip { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; } /* the chart keeps a readable width and scrolls sideways */
+  }
+  @media (prefers-reduced-motion: reduce) { .sfold-chev { transition: none; } }
+
+  /* calendar header, sport filter, summary */
+  .calhead { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+  .calhead h2 { font-size: var(--fs-xl); font-weight: 500; letter-spacing: -.01em; }
+  .tools { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+  .icon-add { width: 32px; padding: 0; display: inline-grid; place-items: center; }
+  .chips { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); }
+  .chips button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 4px 12px; min-height: 32px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--text); cursor: pointer; }
+  .chips button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .chips button[aria-pressed="false"] { color: var(--muted); font-weight: 500; }
+  .chips button[aria-pressed="false"]::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .stats { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--s6); align-items: center; padding: var(--s4); margin-bottom: var(--s3); }
+  .tot .l, .mc .l { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
+  .tot .l { text-transform: uppercase; letter-spacing: .06em; }
+  .tot .v { font-size: var(--fs-2xl); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .tot .sub, .mc .ms { font-size: var(--fs-xs); color: var(--muted); }
+  .mixbar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line-soft); }
+  .mixcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin-top: var(--s3); }
+  .mc .l { display: inline-flex; align-items: center; gap: 6px; }
+  .mc .l i { width: 8px; height: 8px; border-radius: 50%; }
+  .mc .mv { font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; } .mc .mv small { color: var(--muted); font-weight: 500; font-size: var(--fs-xs); }
+
+  .scroll { overflow-x: auto; }
+  .grid { display: grid; gap: 4px; }
+  .grid.month { grid-template-columns: 84px repeat(7, minmax(0, 1fr)); min-width: 780px; }
+  .grid.weekv { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s2); min-width: 760px; }
+  .dow { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: var(--s1) var(--s2); }
+  .day { min-height: 104px; border: 1px solid var(--line-soft); border-radius: 10px; padding: 6px; background: #fff; text-align: left; color: inherit; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
+  .day:hover { border-color: var(--line); background: var(--card); }
+  .day.out { background: transparent; border-color: transparent; cursor: default; } .day.out .dn { color: #9aa3b2; }
+  .day.sel, .wday.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .dn { font-size: var(--fs-xs); font-weight: 600; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; }
+  .day.today .dn, .wday.today .dn { background: var(--text); color: #fff; }
+  .dh { display: flex; justify-content: space-between; align-items: center; gap: var(--s1); }
+  .dtot { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 500; padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; background: color-mix(in srgb, var(--c) 14%, #fff); cursor: pointer; }
+  .chip::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip.plan { background: color-mix(in srgb, var(--c) 8%, #fff); border: 1px dashed var(--c); }
+  .chip.race { --c: var(--warn); background: var(--warn); color: #3a2a00; border: 0; font-weight: 700; }
+  .chip.race::before { display: none; }
+  .wkl { padding: var(--s2) var(--s1); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wkl b { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+
+  .wday { min-height: 280px; border: 1px solid var(--line-soft); border-radius: var(--r-md); padding: var(--s2); background: #fff; display: flex; flex-direction: column; gap: var(--s2); cursor: pointer; }
+  .wd-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s1); font-weight: 600; }
+  .wd-name { display: inline-flex; align-items: center; gap: 6px; }
+  .wd-tot { font-size: var(--fs-xs); font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wday .rest { color: #8a94a6; font-size: var(--fs-xs); }
+  .sess { text-align: left; font: inherit; color: inherit; border: 1px solid transparent; border-radius: var(--r-md); padding: var(--s2) var(--s3); background: color-mix(in srgb, var(--c) 14%, #fff); display: flex; flex-direction: column; gap: var(--s1); cursor: pointer; }
+  .sess:hover { border-color: var(--c); }
+  .sess.plan { background: color-mix(in srgb, var(--c) 12%, #fff); border: 1px dashed var(--c); }
+  .sess b { font-size: var(--fs-sm); font-weight: 600; line-height: 1.25; }
+  .s-when { font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--c) 55%, #16181d); }
+  .s-meta { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .s-int { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--muted); }
+  .sess[draggable="true"] { cursor: grab; }
+  .sess.dragging, .chip.dragging { opacity: .4; }
+  .wday.drop, .day.drop { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+  .sess:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sess.race { --c: var(--warn); background: var(--warn); color: #3a2a00; border: 0; }
+  .sess.race .s-when, .sess.race .s-meta { color: #3a2a00; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .bars i { width: 3px; background: #cdd3dc; border-radius: 1px; }
+  .bars i:nth-child(1) { height: 4px; } .bars i:nth-child(2) { height: 6px; } .bars i:nth-child(3) { height: 8px; } .bars i:nth-child(4) { height: 10px; } .bars i:nth-child(5) { height: 12px; }
+  .bars i.on { background: var(--text); }
+
+  .link-btn { border: 0; background: none; color: var(--accent); font-size: var(--fs-xs); font-weight: 600; padding: 2px 0; cursor: pointer; }
+  .link-btn:hover { text-decoration: underline; }
+  .coros { margin-top: var(--s3); font-size: var(--fs-xs); }
+  .coros .steps { margin: 0 0 var(--s2); padding-left: var(--s4); } .coros .steps li { margin-bottom: 2px; }
+  .coros pre { white-space: pre-wrap; margin: var(--s1) 0 0; font: inherit; }
+  .coros-actions { display: flex; gap: var(--s2); }
+
+  form label { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  form .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-bottom: var(--s3); }
+  input, select { width: 100%; font: inherit; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 10px; min-height: 36px; }
+  input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input::placeholder { color: #98a2b3; }
+  input:disabled, select:disabled, button:disabled { opacity: .45; cursor: not-allowed; }
+  input[aria-invalid="true"] { border-color: #d92d20; }
+  .err { color: #b42318; font-size: var(--fs-xs); min-height: 18px; margin-bottom: 4px; }
+  .est { color: var(--muted); font-size: var(--fs-xs); margin-bottom: var(--s3); }
+
+  /* popups */
+  dialog { margin: auto; border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s6); width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #fff; color: var(--text); box-shadow: 0 16px 48px rgba(22, 24, 29, .18); }
+  dialog::backdrop { background: rgba(22, 24, 29, .35); }
+  #wk-dlg { width: min(520px, calc(100vw - 32px)); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s4); }
+  .dlg-head h2 { font-size: var(--fs-lg); font-weight: 600; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
+  .d-when { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 2px; }
+  .d-tags { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s3); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+  .dt { background: var(--card); border-radius: var(--r-md); padding: var(--s2) var(--s3); }
+  .dt .l { font-size: var(--fs-xs); color: var(--muted); } .dt .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dsec { font-size: var(--fs-md); font-weight: 600; margin: var(--s4) 0 var(--s2); }
+  .wsteps { list-style: none; margin: 0; padding: 0; }
+  .wsteps li { display: flex; gap: var(--s3); align-items: center; padding: var(--s2) 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-sm); }
+  .wsteps li:last-child { border-bottom: 0; }
+  .wsteps .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--card); color: var(--muted); font-size: var(--fs-xs); display: grid; place-items: center; }
+  .d-note { color: var(--muted); font-size: var(--fs-sm); margin: var(--s3) 0 0; }
+  .zones div { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-sm); padding: 2px 0; }
+  .zones span:first-child { color: var(--muted); } .zones span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .d-actions { display: flex; gap: var(--s2); margin-top: var(--s4); } .d-actions .primary { flex: 1; }
+  .d-send { margin-top: var(--s4); } .d-send .d-foot { text-align: left; margin-top: var(--s2); }
+  .d-foot { color: var(--muted); font-size: var(--fs-xs); text-align: center; margin-top: var(--s2); }
+
+  @media (max-width: 700px) {
+    .page-title h1 { font-size: var(--fs-xl); } .legend-note { display: none; }
+    .calhead h2 { font-size: var(--fs-lg); }
+    .grid.weekv { grid-template-columns: minmax(0, 1fr); min-width: 0; } .wday { min-height: 0; }
+    .stats { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+    .mc .mv { font-size: var(--fs-md); }
+  }
+</style>
+</head>
+<body>
+<main class="main"><div class="wrap">
+  <div class="page-title"><div><div class="eyebrow">2027 season</div><h1>Training plan</h1></div><a class="btn" href="library.html" style="display:inline-flex;align-items:center">Workout library</a></div>
+
+  <section class="card sfold collapsed" id="season-card" aria-label="Season overview">
+    <button type="button" class="sfold-toggle" id="season-toggle" aria-expanded="false" aria-controls="season-body">
+      <span class="ct" style="margin:0">Season at a glance</span><span class="legend-note">Each bar is one week of training time. Click a bar to jump to that week.</span>
+      <svg class="sfold-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+    </button>
+    <div class="sfold-body" id="season-body"><div class="panel"><div class="strip" id="strip"></div></div></div>
+  </section>
+
+  <section class="card" id="cal-card" aria-label="Training calendar">
+    <div class="calhead">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 id="title"></h2><span class="pill" id="phase"></span></div>
+      <div class="tools">
+        <div class="seg" id="view" aria-label="Calendar view"><button data-v="week" aria-pressed="true">Week</button><button data-v="month" aria-pressed="false">Month</button></div>
+        <button class="btn" id="today">Today</button>
+        <button class="btn primary icon-add" id="open-add" aria-label="Add workout" title="Add workout"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="datepill"><button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
+      </div>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Show sports"></div>
+    <div class="panel stats" id="stats"></div>
+    <div class="panel"><div class="scroll"><div id="cal"></div></div></div>
+  </section>
+</div></main>
+
+<dialog id="add-dlg" aria-labelledby="add-h">
+  <form id="add" novalidate method="dialog">
+    <div class="dlg-head"><h2 id="add-h">Add a workout</h2><button type="button" class="icon-btn" id="add-x" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="row"><div><label for="f-date">Date</label><input id="f-date" type="date"></div>
+    <div><label for="f-sport">Sport</label><select id="f-sport"><option value="run">Run</option><option value="bike">Bike</option><option value="swim">Swim</option></select></div></div>
+    <div class="row"><div><label for="f-km" id="f-dlabel">Distance (miles)</label><input id="f-km" type="number" step="0.1" min="0" placeholder="6"></div>
+    <div><label for="f-title">Name</label><input id="f-title" type="text" placeholder="Easy run"></div></div>
+    <div class="est" id="est">Enter a distance to see the time.</div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="dlg-actions"><button type="button" class="btn" id="add-cancel">Cancel</button><button class="btn primary" id="f-go" type="submit">Add to plan</button></div>
+  </form>
+</dialog>
+
+<dialog id="wk-dlg" aria-labelledby="wk-h"><div id="wk-body"></div></dialog>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/workouts.js"></script>
+<script src="shared/zwo.js"></script>
+<script src="shared/zwiftfolder.js"></script>
+<script src="shared/coros.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  WO.shell("plan");
+  const { SPORTS, ORDER, TODAY, fmtDur, fmtMi, iso, addDays, weekStart } = WO;
+  const $ = id => document.getElementById(id);
+  const END = new Date(2027, 11, 31);
+  let view = 'week', anchor = new Date(TODAY), selDate = iso(TODAY);
+  const PHASE_STYLE = { 'Base': '#aab3c2', 'Build': '#7ea3f7', 'Taper': '#f3bc6a', 'Recover': '#6fd0c0', 'Off-season': '#cdd2db' };
+  const MIN_PER_KM = { bike: 60 / 27, run: 5.5, swim: 20 };
+  const dist = x => WO.fmtDist({ km: x.km, sport: x.sport }); // miles, or yards for a swim
+  const unit = x => WO.distUnit(x.sport);
+
+  // What is on a day: things already done up to today, planned sessions after.
+  // `index` lets a click on a card find its session again.
+  const index = {}, hidden = new Set();   // hidden: sports switched off with the chips
+  function itemsFor(d) {
+    const list = d <= TODAY
+      ? WO.inRange(d, d).map(a => ({ id: 'a' + a.id, sport: a.sport, title: a.name, km: a.km, min: a.min, done: true, date: a.date, start: a.start, hr: a.hr }))
+      : WO.plannedIn(d, d).map(p => ({ ...p, done: !!p.marked }));
+    list.forEach(x => index[x.id] = x);
+    return list;
+  }
+  const shown = d => itemsFor(d).filter(x => x.race || !hidden.has(x.sport));
+  const rangeItems = (a, b) => { const out = []; for (let d = new Date(a); d <= b; d = addDays(d, 1)) out.push(...itemsFor(d)); return out; };
+  const sum = list => ({ km: list.reduce((s, x) => s + x.km, 0), min: list.reduce((s, x) => s + x.min, 0), n: list.length, done: list.filter(x => x.done).length });
+
+  // ---------- season strip ----------
+  // Three lanes (races, phase, hours per week) under a month header. Bars take their phase's colour; the chosen week is blue.
+  const phaseOn = d => WO.phaseAt(d) || (d < WO.PHASES[0].start ? WO.PHASES[0] : WO.PHASES[WO.PHASES.length - 1]);
+  const barColor = d => WO.PHASES.length ? PHASE_STYLE[phaseOn(d).name] : 'var(--accent)'; // no phases until a real plan exists
+  function season() {
+    const host = $('strip'), W = Math.max(host.clientWidth, 240, matchMedia('(max-width: 900px)').matches ? 820 : 0), L = W < 620 ? 0 : 78, iw = W - L - 4;   // L: room for the row names, none on phones
+    const RS = weekStart(TODAY), N = WO.daysBetween(RS, END) + 1, frac = d => WO.daysBetween(RS, d) / N, X = f => L + f * iw;
+    const weeks = []; for (let d = new Date(RS); d <= END; d = addDays(d, 7)) weeks.push(new Date(d));
+    const mins = weeks.map(w => sum(rangeItems(w, addDays(w, 6))).min), peak = Math.max(...mins, 1);
+    const selWs = iso(weekStart(WO.parse(selDate)));
+    // Race flags go on as few rows as possible so names never overlap.
+    const ends = [], flags = WO.RACES.map(r => { const x = X(frac(WO.parse(r.date))), w = r.name.length * 6.6 + 22, l = Math.min(Math.max(x - w / 2, 0), W - w);
+      let row = ends.findIndex(e => l >= e + 6); if (row < 0) row = ends.length; ends[row] = l + w; return { r, x, w, l, row }; });
+    const yFlag = 28, yPh = yFlag + ends.length * 28 + 6, yVol = yPh + 34, vh = 84, base = yVol + vh, H = base + 8;
+    let s = `<svg width="${W}" height="${H}" role="group" aria-label="Season: races, phases and weekly training time">`;
+    for (let m = 0; m < 12; m++) { const x = X(frac(new Date(2027, m, 1))); s += `<line x1="${x}" x2="${x}" y1="18" y2="${base}" stroke="#e6e9f1"/><text x="${x + 4}" y="12" class="ax">${WO.MONTHS[m].slice(0, 3)}${m === 0 && W >= 620 ? ' 2027' : ''}</text>`; }
+    if (L) s += `<text x="0" y="${yFlag + 15}" class="rowlab">Races</text>${WO.PHASES.length ? `<text x="0" y="${yPh + 15}" class="rowlab">Phase</text>` : ''}<text x="0" y="${yVol + 12}" class="rowlab">Hours / week</text><text x="0" y="${yVol + 27}" class="ax">peak ${Math.round(peak / 6) / 10}h</text>`;
+    flags.forEach(f => s += `<line x1="${f.x}" x2="${f.x}" y1="${yFlag + f.row * 28 + 20}" y2="${base}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+    WO.PHASES.forEach(p => { const a = p.start < RS ? RS : p.start, x0 = X(frac(a)), x1 = X((WO.daysBetween(RS, p.end) + 1) / N);
+      s += `<rect x="${x0 + 1}" y="${yPh}" width="${x1 - x0 - 2}" height="22" rx="6" fill="${PHASE_STYLE[p.name]}"><title>${p.name}: ${WO.fmtShort(p.start)} to ${WO.fmtShort(p.end)}</title></rect>`;
+      if (x1 - x0 > 58) s += `<text x="${x0 + 10}" y="${yPh + 15}" class="lbl">${p.name}</text>`; });
+    const bw = Math.max(2, iw * 7 / N - 2);
+    weeks.forEach((w, i) => { const h = Math.max(3, mins[i] / peak * vh), lab = `Week of ${WO.fmtShort(w)}: ${fmtDur(mins[i])}`;
+      s += `<rect class="wkbar${iso(w) === selWs ? ' sel' : ''}" data-w="${iso(w)}" x="${X(frac(w)) + 1}" y="${base - h}" width="${bw}" height="${h}" rx="2" fill="${barColor(addDays(w, 3))}" tabindex="0" role="button" aria-label="${lab}"><title>${lab}</title></rect>`; });
+    s += `<line x1="${L}" x2="${W - 4}" y1="${base}" y2="${base}" stroke="#d9deea"/>`;
+    flags.forEach(f => s += `<rect x="${f.l}" y="${yFlag + f.row * 28}" width="${f.w}" height="22" rx="11" fill="var(--warn)"/><text x="${f.l + 11}" y="${yFlag + f.row * 28 + 15}" class="pin">${WO.esc(f.r.name)}</text>`);
+    s += `<line x1="${X(0)}" x2="${X(0)}" y1="18" y2="${base}" stroke="var(--accent)" stroke-width="2"><title>Today</title></line><circle cx="${X(0)}" cy="18" r="4" fill="var(--accent)"/></svg>`;
+    host.innerHTML = s;
+    const jump = b => { anchor = WO.parse(b.dataset.w); selDate = b.dataset.w; render(); };
+    host.querySelectorAll('.wkbar').forEach(b => { b.onclick = () => jump(b); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(b); } }; });
+  }
+
+  // On phone widths the season card starts folded and its header is the toggle. Desktop always shows it.
+  (function () {
+    const card = $('season-card'), toggle = $('season-toggle'), mq = matchMedia('(max-width: 900px)');
+    const sync = () => { toggle.disabled = !mq.matches; };
+    // the strip is measured by its width, which is 0 while folded, so draw it again once it is open
+    toggle.addEventListener('click', () => { const open = card.classList.toggle('collapsed') === false; toggle.setAttribute('aria-expanded', open); if (open) season(); });
+    mq.addEventListener('change', sync); sync();
+  })();
+
+  // ---------- calendar ----------
+  const esc = WO.esc, LEVELS = WO.LEVELS;
+  // Only upcoming planned sessions can be moved: not finished activities, not races (their dates are fixed).
+  const movable = x => typeof x.id === 'number' && !x.race && !x.done;
+  const chip = x => x.race ? `<span class="chip race" data-id="${x.id}" title="${esc(x.title)}"><span>${esc(x.title)}</span></span>`
+    : `<span class="chip${x.done ? '' : ' plan'}"${movable(x) ? ' draggable="true"' : ''} data-id="${x.id}" style="--c:var(--${x.sport})" title="${esc(x.title)} · ${dist(x)} ${unit(x)}"><span>${esc(x.title)}</span></span>`;
+  const dayBtn = (d, cls, inner) => `<button class="day ${cls}${iso(d) === iso(TODAY) ? ' today' : ''}${iso(d) === selDate ? ' sel' : ''}" data-d="${iso(d)}" aria-label="${WO.fmtDay(d)}">${inner}</button>`;
+  const bars = lv => `<span class="bars" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<i${i <= LEVELS.indexOf(lv) ? ' class="on"' : ''}></i>`).join('')}</span>`;
+
+  // A session card in the week view, in the style of a coaching app: sport and time of day, name, length and effort.
+  function card(x) {
+    if (x.race) return `<div role="button" tabindex="0" class="sess race" data-id="${x.id}"><span class="s-when">Race</span><b>${esc(x.title)}</b><span class="s-meta">${x.kind} · goal ${fmtDur(x.min)}</span></div>`;
+    const f = WO.sessionInfo(x);
+    return `<div role="button" tabindex="0" class="sess${x.done ? '' : ' plan'}"${movable(x) ? ' draggable="true"' : ''} style="--c:var(--${x.sport})" data-id="${x.id}">
+      <span class="s-when">${SPORTS[x.sport].label} · ${f.when}</span><b>${esc(x.title)}</b>
+      <span class="s-meta">${fmtDur(x.min)} · ${x.done ? `${dist(x)} ${unit(x)}` : `RPE ${f.rpe}`}</span>
+      <span class="s-int">${bars(f.level)}${f.level.name}</span></div>`;
+  }
+
+  function calendar(start, end) {
+    let h = '';
+    if (view === 'week') {
+      h = '<div class="grid weekv">' + [...Array(7)].map((_, i) => {
+        const d = addDays(start, i), items = shown(d), mins = items.reduce((s, x) => s + x.min, 0), key = iso(d);
+        return `<div class="wday${key === iso(TODAY) ? ' today' : ''}${key === selDate ? ' sel' : ''}" data-d="${key}">
+          <div class="wd-head"><span class="wd-name">${WO.WEEKDAYS[i].slice(0, 3)} <span class="dn">${d.getDate()}</span></span><span class="wd-tot">${mins ? fmtDur(mins) : ''}</span></div>` +
+          (items.map(card).join('') || '<div class="rest">Rest day</div>') + '</div>';
+      }).join('') + '</div>';
+    } else {
+      const last = end, gs = weekStart(start), ge = addDays(weekStart(last), 6), weeks = (WO.daysBetween(gs, ge) + 1) / 7;
+      h = '<div class="grid month"><div></div>' + WO.WEEKDAYS.map(d => `<div class="dow">${d.slice(0, 3)}</div>`).join('') + '';
+      for (let w = 0; w < weeks; w++) {
+        const ws = addDays(gs, w * 7), t = sum(rangeItems(ws, addDays(ws, 6))), planWk = WO.daysBetween(weekStart(TODAY), ws) / 7 + 1;
+        // Left column like a coaching app: plan week number (W1 is this week), then that week's time and distance.
+        h += `<div class="wkl"><b>${planWk >= 1 ? 'W' + planWk : WO.fmtShort(ws)}</b>${t.n ? `<span>${fmtDur(t.min)}</span><span>${fmtMi(t.km)} mi</span>` : ''}</div>`;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(ws, i), out = d.getMonth() !== start.getMonth(), items = out ? [] : shown(d), mins = items.reduce((m, x) => m + x.min, 0);
+          h += dayBtn(d, out ? 'out' : '', `<span class="dh"><span class="dn">${d.getDate()}</span><span class="dtot">${mins ? fmtDur(mins) : ''}</span></span>${items.map(chip).join('')}`);
+        }
+      }
+      h += '</div>';
+    }
+    $('cal').innerHTML = h;
+  }
+  // One handler for the whole calendar: a card or chip opens its details, anything else in a day selects the day.
+  $('cal').onclick = e => {
+    const c = e.target.closest('[data-id]');
+    if (c) return openDetail(c.dataset.id);
+    const day = e.target.closest('[data-d]');
+    if (!day || day.classList.contains('out')) return;
+    selDate = day.dataset.d; const d = WO.parse(selDate);
+    if (view === 'month' && d.getMonth() !== anchor.getMonth()) anchor = d;
+    render();
+  };
+
+  // Cards are divs, so Enter and Space open them like a button would.
+  $('cal').onkeydown = e => { const c = e.target.closest('.sess[data-id]'); if (c && c === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(c.dataset.id); } };
+
+  // ---------- drag and drop: move a planned session to another day ----------
+  // Works with a mouse. Dates after today (and inside the plan's year) accept drops.
+  let dragId = null;
+  const dropDay = e => { const t = e.target.closest('[data-d]'); return t && !t.classList.contains('out') && t.dataset.d > iso(TODAY) && t.dataset.d <= iso(END) ? t : null; };
+  const clearDrop = () => $('cal').querySelectorAll('.drop').forEach(n => n.classList.remove('drop'));
+  $('cal').addEventListener('dragstart', e => {
+    const c = e.target.closest('[draggable="true"][data-id]'); if (!c) return;
+    dragId = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); // Firefox needs some data to start a drag
+    requestAnimationFrame(() => c.classList.add('dragging'));
+  });
+  $('cal').addEventListener('dragover', e => {
+    if (!dragId) return;
+    const t = dropDay(e); clearDrop();
+    if (t) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; t.classList.add('drop'); } else e.dataTransfer.dropEffect = 'none';
+  });
+  $('cal').addEventListener('dragleave', e => { if (!$('cal').contains(e.relatedTarget)) clearDrop(); });
+  $('cal').addEventListener('drop', e => {
+    const t = dropDay(e), x = index[dragId]; dragId = null; clearDrop();
+    if (!t || !x || t.dataset.d === x.date) return render();
+    e.preventDefault(); WO.movePlanned(x.id, t.dataset.d);
+    selDate = t.dataset.d; render();
+  });
+  $('cal').addEventListener('dragend', () => { dragId = null; clearDrop(); $('cal').querySelectorAll('.dragging').forEach(n => n.classList.remove('dragging')); });
+
+  // Sport chips: switch a sport off to hide its sessions from the calendar. The summary above still counts everything.
+  $('chips').innerHTML = ['swim', 'bike', 'run'].map(sp => `<button type="button" style="--c:var(--${sp})" data-sp="${sp}" aria-pressed="true">${SPORTS[sp].label}</button>`).join('');
+  $('chips').onclick = e => {
+    const b = e.target.closest('[data-sp]'); if (!b) return;
+    hidden.has(b.dataset.sp) ? hidden.delete(b.dataset.sp) : hidden.add(b.dataset.sp);
+    b.setAttribute('aria-pressed', !hidden.has(b.dataset.sp)); render();
+  };
+
+
+  // Total time and the split between sports for the week or month on screen.
+  function stats(start, end) {
+    const list = rangeItems(start, end), t = sum(list), order = ['swim', 'bike', 'run'];
+    const by = order.map(sp => { const l = list.filter(x => x.sport === sp); return { sp, min: l.reduce((s, x) => s + x.min, 0), km: l.reduce((s, x) => s + x.km, 0), n: l.length }; });
+    const all = by.reduce((s, b) => s + b.min, 0) || 1;
+    $('stats').innerHTML = `<div class="tot"><div class="l">Total time</div><div class="v">${fmtDur(t.min)}</div><div class="sub">${t.n} sessions, ${t.done} done</div></div>
+      <div><div class="mixbar" aria-hidden="true">${by.map(b => `<span style="flex:${b.min};background:var(--${b.sp})"></span>`).join('')}</div>
+      <div class="mixcols">${by.map(b => `<div class="mc"><div class="l"><i style="background:var(--${b.sp})"></i>${SPORTS[b.sp].label}</div>
+        <div class="mv">${fmtDur(b.min)} <small>${Math.round(b.min / all * 100)}%</small></div>
+        <div class="ms">${b.n} ${b.n === 1 ? 'session' : 'sessions'} · ${WO.fmtDistU(b.km, b.sp)}</div></div>`).join('')}</div></div>`;
+  }
+
+  // ---------- session details popup ----------
+  let openId = null;
+  function openDetail(id) {
+    const x = index[id]; if (!x) return;
+    openId = id;
+    const f = WO.sessionInfo(x), d = WO.parse(x.date), isPlan = typeof x.id === 'number' && !x.race, tod = f.tod || (x.done ? f.when : '');
+    const status = x.race ? 'Race' : x.done ? 'Completed' : x.custom ? 'Planned, added by you' : 'Planned';
+    $('wk-body').innerHTML = `
+      <div class="dlg-head"><div><div class="d-when">${WO.WEEKDAYS[(d.getDay() + 6) % 7]}, ${WO.fmtShort(d)}${tod ? ' · ' + tod : ''}</div><h2 id="wk-h">${esc(x.title)}</h2></div>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="d-tags">${x.sport ? WO.tag(x.sport) : ''}<span class="pill">${status}</span></div>
+      <div class="tiles">${f.tiles.map(t => `<div class="dt"><div class="l">${t[0]}</div><div class="v">${t[1]}</div></div>`).join('')}</div>
+      ${f.steps.length ? `<h3 class="dsec">Workout</h3><ol class="wsteps">${f.steps.map((s, i) => `<li><span class="n">${i + 1}</span>${esc(s)}</li>`).join('')}</ol>` : ''}
+      ${f.note ? `<p class="d-note">${esc(f.note)}</p>` : ''}
+      ${f.zones.length ? `<h3 class="dsec">Zones for this session</h3><div class="zones">${f.zones.map(z => `<div><span>${esc(z[0])}</span><span>${z[1]}</span></div>`).join('')}</div>` : ''}
+      ${isPlan ? `<div class="d-actions"><button class="btn primary" id="d-done">${x.marked ? 'Marked done. Undo' : 'Mark done'}</button>${f.copy ? '<button class="btn" id="d-copy">Copy steps</button>' : ''}</div>
+        ${f.copy ? '<div class="d-foot">Paste the steps into your watch app’s workout builder.</div>' : ''}` : ''}
+      ${x.custom ? `<button class="link-btn" id="d-rm" style="margin-top:12px">Remove from plan</button>` : ''}
+      ${WO.coros.panel(x)}
+      ${isPlan && f.structure ? `<div class="d-send"><button class="btn" id="d-zwo">Download for Zwift</button><div class="d-foot">Zwift workout file (.zwo). If you set a Zwift folder in <a href="settings.html" style="color:var(--accent)">Settings</a>, it saves there automatically when the app runs from the local server. Otherwise copy it into Documents/Zwift/Workouts, in the folder with your Zwift ID. A .zip needs unzipping first.</div><div class="d-foot" id="d-zmsg" role="status"></div></div>` : ''}`;
+    const dlg = $('wk-dlg'); if (!dlg.open) dlg.showModal();
+    if (isPlan) {
+      $('d-done').onclick = () => { WO.markPlanned(x.id, !x.marked); render(); openDetail(id); };
+      if ($('d-copy')) $('d-copy').onclick = async e => {
+        try { await navigator.clipboard.writeText(f.copy); e.target.textContent = 'Copied'; } catch (err) { e.target.textContent = 'Copy not allowed here'; }
+      };
+    }
+    if ($('d-zwo')) $('d-zwo').onclick = () => saveZwo(x);
+    if ($('d-rm')) $('d-rm').onclick = () => { WO.removePlanned(x.id); dlg.close(); render(); };
+    WO.coros.bind($('wk-body'), [x], () => openDetail(id));
+  }
+  // Zwift download. The Claude artifact frame blocks ordinary downloads and its save feature does not accept .zwo,
+  // so there the .zwo goes inside a .zip. Anywhere else (the local server) it is a plain .zwo download.
+  const downloadsP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : null;
+  async function saveZwo(x) {
+    const msg = $('d-zmsg'), xml = WO.zwo(x), base = WO.zwoName(x);
+    // First choice: save straight into the folder from Settings (local server only). Anything else falls back to a normal download.
+    let why = '';
+    const auto = await WO.zwiftFolder.save(base + '.zwo', xml);
+    if (auto.ok) { msg.textContent = `Saved to your Zwift folder: ${base}.zwo`; return; }
+    if (!auto.unavailable) why = `Could not save to your Zwift folder (${auto.error || 'unknown problem'}). `;
+    try {
+      const dl = downloadsP ? await downloadsP : null;
+      if (dl) {
+        await dl.save({ filename: base + '.zip', data: WO.zip([{ name: base + '.zwo', data: new TextEncoder().encode(xml) }]) });
+        msg.textContent = `${why}Saved ${base}.zip. Unzip it, then copy the .zwo into your Zwift Workouts folder.`;
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' })); a.download = base + '.zwo';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        msg.textContent = `${why}Downloaded ${base}.zwo.`;
+      }
+    } catch (e) { msg.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save the file here.'; }
+  }
+  $('wk-dlg').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('[data-close]')) $('wk-dlg').close(); });
+  $('wk-dlg').addEventListener('close', () => { openId = null; });
+
+  // The form takes miles (yards for a swim); the data is kept in km.
+  const toKm = (v, sp) => v / (sp === 'swim' ? WO.YD : WO.MI);
+  function units() {
+    const swim = $('f-sport').value === 'swim', f = $('f-km');
+    $('f-dlabel').textContent = swim ? 'Distance (yards)' : 'Distance (miles)';
+    f.step = swim ? 50 : 0.1; f.placeholder = swim ? '1500' : '6';
+  }
+  function estimate() {
+    const sp = $('f-sport').value, km = toKm(parseFloat($('f-km').value), sp);
+    $('est').textContent = km > 0 ? `About ${fmtDur(km * MIN_PER_KM[sp])} at an easy effort.` : 'Enter a distance to see the time.';
+  }
+  $('f-km').oninput = estimate;
+  $('f-sport').onchange = () => { units(); estimate(); };
+  $('add').onsubmit = e => {
+    e.preventDefault();
+    const sp = $('f-sport').value, km = toKm(parseFloat($('f-km').value), sp), date = $('f-date').value;
+    const badDate = !date || date < iso(addDays(TODAY, 1)) || date > iso(END);
+    $('f-date').setAttribute('aria-invalid', badDate); $('f-km').setAttribute('aria-invalid', !(km > 0));
+    if (badDate) { $('err').textContent = 'Pick a date after today, within 2027.'; return; }
+    if (!(km > 0)) { $('err').textContent = 'Enter a distance greater than 0.'; return; }
+    WO.addPlanned(date, sp, $('f-title').value.trim() || `${SPORTS[sp].label} session`, km);
+    $('add-dlg').close();
+    selDate = date; anchor = WO.parse(date); render(); // show the new workout
+  };
+  // The popup opens on the selected day if it is in the future, otherwise tomorrow.
+  $('open-add').onclick = () => {
+    const tomorrow = iso(addDays(TODAY, 1));
+    $('f-date').min = tomorrow; $('f-date').max = iso(END);
+    $('f-date').value = selDate >= tomorrow ? selDate : tomorrow;
+    $('f-km').value = ''; $('f-title').value = ''; $('err').textContent = '';
+    ['f-date', 'f-km'].forEach(id => $(id).removeAttribute('aria-invalid'));
+    units(); estimate(); $('add-dlg').showModal();
+  };
+  $('add-x').onclick = $('add-cancel').onclick = () => $('add-dlg').close();
+  $('add-dlg').addEventListener('click', e => { if (e.target === $('add-dlg')) $('add-dlg').close(); }); // click on the dimmed backdrop
+
+  // ---------- main ----------
+  function render() {
+    document.querySelectorAll('#view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+    let start, end;
+    if (view === 'week') { start = weekStart(anchor); end = addDays(start, 6); $('title').textContent = `${WO.fmtShort(start)} - ${WO.fmtShort(end)}, ${end.getFullYear()}`; }
+    else { start = new Date(anchor.getFullYear(), anchor.getMonth(), 1); end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0); $('title').textContent = `${WO.MONTHS[start.getMonth()]} ${start.getFullYear()}`; }
+    const ph = WO.phaseAt(addDays(start, Math.floor(WO.daysBetween(start, end) / 2)));
+    $('phase').textContent = ph ? `${ph.name} phase` : 'Training log'; $('phase').style.display = '';
+    $('prev').disabled = start <= WO.DATA_START; $('next').disabled = end >= END;
+    season(); stats(start, end); calendar(start, end);
+  }
+  const step = dir => { anchor = view === 'week' ? addDays(anchor, 7 * dir) : new Date(anchor.getFullYear(), anchor.getMonth() + dir, 1); selDate = iso(view === 'week' ? weekStart(anchor) : anchor); render(); };
+  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+  $('today').onclick = () => { anchor = new Date(TODAY); selDate = iso(TODAY); render(); };
+  document.querySelectorAll('#view button').forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
+  WO.onResize(season);
+  render();
+  WO.coros.init(() => openId && openDetail(openId)); // shows "Send to COROS" once the Claude connector is available
+</script>
+</body>
+</html>

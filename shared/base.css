@@ -1,0 +1,72 @@
+/* Shared look for all three designs: tokens first, then small reusable pieces. */
+:root {
+  --bg: #f6f7f9; --card: #fff; --line: #e0e4ea; --line-soft: #eef1f5;
+  --text: #1a2330; --muted: #5c6a7e; --accent: #2f5d8a; --accent-soft: #e8eff7;
+  --bike: #2f5d8a; --run: #0f766e; --swim: #7a6cc4;
+  --bike-soft: #e8eff7; --run-soft: #e3f3f1; --swim-soft: #eeecf8;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px;
+  --fs-xs: 12px; --fs-sm: 14px; --fs-md: 16px; --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: var(--fs-sm)/1.5 'Segoe UI', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1 { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; }
+h2 { font-size: var(--fs-md); font-weight: 600; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s6); }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); margin-bottom: var(--s4); flex-wrap: wrap; }
+
+/* segmented control: <div class="seg"><button aria-pressed="true">..</button></div> */
+.seg { display: inline-flex; background: var(--line-soft); border-radius: var(--r-sm); padding: 2px; }
+.seg button { border: 0; background: transparent; padding: var(--s1) var(--s3); border-radius: 6px; color: var(--muted); font-weight: 500; min-height: 28px; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(26, 35, 48, .12); }
+
+.icon-btn { width: 32px; height: 32px; border: 1px solid var(--line); background: #fff; border-radius: var(--r-sm); display: inline-grid; place-items: center; }
+.icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn:hover:not(:disabled) { background: var(--line-soft); }
+.icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: var(--r-sm); padding: var(--s1) var(--s4); min-height: 32px; font-weight: 600; }
+.btn:hover { background: var(--line-soft); }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.pill { font-size: var(--fs-xs); font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--line-soft); color: var(--muted); white-space: nowrap; }
+.delta { font-weight: 600; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.lg { display: flex; gap: var(--s4); font-size: var(--fs-xs); color: var(--muted); flex-wrap: wrap; align-items: center; }
+.lg span { display: inline-flex; align-items: center; gap: 6px; }
+.empty { color: var(--muted); padding: var(--s8); text-align: center; }
+
+/* charts */
+.chart { position: relative; }
+.chart svg { display: block; }
+.chart .grid { stroke: var(--line-soft); }
+.chart .grid.base { stroke: var(--line); }
+.chart .ax { fill: var(--muted); font-size: 11px; }
+.chart .ax.sel { fill: var(--text); font-weight: 700; }
+.chart .hit { fill: transparent; }
+.chart .col { cursor: pointer; outline: none; }
+.chart .col:hover .hit { fill: rgba(47, 93, 138, .06); }
+.chart .col:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+.chart rect[class^="seg-"] { stroke: #fff; stroke-width: 1; }
+.chart .avg { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.chart .tip { position: absolute; pointer-events: none; background: var(--text); color: #fff; border-radius: var(--r-sm); padding: var(--s2) var(--s3); font-size: var(--fs-xs); opacity: 0; transition: opacity .12s; white-space: nowrap; z-index: 2; }
+.chart .tip.on { opacity: 1; }
+.chart .tip div { display: flex; align-items: center; gap: 6px; }
+.chart .tip b { margin-left: auto; padding-left: var(--s4); font-variant-numeric: tabular-nums; }
+.chart .tip .tip-title { font-weight: 600; margin-bottom: 2px; }
+.chart .tip .tip-title span { font-weight: 400; opacity: .75; margin-left: 6px; }
+.chart .tip .tip-total { border-top: 1px solid rgba(255, 255, 255, .25); margin-top: 4px; padding-top: 4px; }
+.chart .tip .tip-none { opacity: .8; }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: left; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
+.tbl td { padding: var(--s3); border-bottom: 1px solid var(--line-soft); }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl tbody tr:hover td { background: #fafbfc; }
+.tbl .r { text-align: right; }

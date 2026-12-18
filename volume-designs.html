@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training volume: design ideas</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Design ideas for the Dashboard "Training volume" chart. Review tool only, not part of the app.
+     Every chart is drawn from the same real sample data as the Dashboard (last 4 weeks, Time). */
+  body { display: block; padding: 28px 24px 60px; max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 28px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 26px 24px; }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 10px; min-height: 40px; }
+  .opt .card { margin-bottom: 0; }
+  .ax { font-size: 11px; fill: #6b7385; } .ax.sel { fill: var(--text); font-weight: 700; }
+  .lab { font-size: 12px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+  .chartbox { position: relative; }
+  .sumrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
+  .sumtile { background: #fff; border-radius: 12px; padding: 8px 12px; }
+  .sumtile i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .sumtile span { font-size: 12px; color: var(--muted); }
+  .sumtile b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .sumtile em { font-style: normal; font-size: 11px; color: var(--muted); }
+  .bar2 { height: 4px; border-radius: 99px; background: rgba(120, 130, 160, .16); margin-top: 6px; overflow: hidden; } .bar2 span { display: block; height: 100%; border-radius: 99px; }
+  .opt g.col:hover .hb { opacity: 1; }
+</style>
+</head>
+<body>
+<h1>Training volume: design ideas</h1>
+<p class="lead">Five ways to make the chart feel less flat. Same data in all of them. Any of these also works for Months and Distance. Nothing is applied yet.</p>
+
+<div class="grid2" id="all"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
+  const css = getComputedStyle(document.documentElement);
+  const COL = Object.fromEntries(ORDER.map(sp => [sp, css.getPropertyValue('--' + sp).trim()]));
+  const bs = WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4);
+  const hrs = (b, sp) => b.bySport[sp].min / 60;
+  const tot = b => ORDER.reduce((a, sp) => a + hrs(b, sp), 0);
+  const totalAll = bs.reduce((a, b) => a + tot(b), 0), avg = totalAll / bs.length;
+  const H = 'h';
+  const axisLab = v => v + H;
+  const mix = (hex, t) => { // lighten a #rrggbb toward white
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, f = c => Math.round(c + (255 - c) * t);
+    return `rgb(${f(r)},${f(g)},${f(b)})`;
+  };
+  const niceStep = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; };
+
+  // shared geometry
+  function geo(host, o = {}) {
+    const W = Math.max(host.clientWidth, 300), Ht = o.height || 280, m = Object.assign({ l: 40, r: 10, t: 22, b: 28 }, o.m);
+    const peak = Math.max(...bs.map(tot)), step = niceStep(peak / 4), n = Math.ceil(peak / step - 1e-9), top = step * n;
+    const iw = W - m.l - m.r, ih = Ht - m.t - m.b, bw = iw / bs.length;
+    return { W, Ht, m, step, n, top, iw, ih, bw, y: v => m.t + ih - v / top * ih, cx: i => m.l + bw * (i + .5) };
+  }
+  const grid = (g, dashed) => { let s = ''; for (let i = 0; i <= g.n; i++) { const v = i * g.step, yy = g.y(v);
+    s += `<line x1="${g.m.l}" x2="${g.W - g.m.r}" y1="${yy}" y2="${yy}" stroke="${i === 0 && !dashed ? '#d9deea' : 'rgba(120,130,160,.22)'}" ${dashed && i ? 'stroke-dasharray="3 6"' : ''}/>`;
+    s += `<text x="${g.m.l - 8}" y="${yy + 4}" text-anchor="end" class="ax">${Number(v.toFixed(1))}h</text>`; } return s; };
+  const xlab = (g, sel) => bs.map((b, i) => `<text x="${g.cx(i)}" y="${g.Ht - 8}" text-anchor="middle" class="ax${sel === i ? ' sel' : ''}">${b.short}</text>`).join('');
+  const defs = () => '<defs>' + ORDER.map(sp => `<linearGradient id="g-${sp}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(COL[sp], .32)}"/><stop offset="1" stop-color="${COL[sp]}"/></linearGradient>`).join('') + '</defs>';
+  const rr = (x, y, w, h, r) => `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; // rounded top only
+
+  // smooth path through points (Catmull-Rom to Bezier)
+  const smooth = pts => { let d = `M${pts[0][0]},${pts[0][1]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, t = .18;
+    d += `C${p1[0] + (p2[0] - p0[0]) * t},${p1[1] + (p2[1] - p0[1]) * t} ${p2[0] - (p3[0] - p1[0]) * t},${p2[1] - (p3[1] - p1[1]) * t} ${p2[0]},${p2[1]}`; } return d; };
+
+  const OPTS = [
+    { id: 'A', title: 'A. Soft gradient bars', note: 'Each colour fades from light to full, bars get rounded tops and a soft shadow, grid lines are dotted. The calmest upgrade.',
+      draw(host) { const g = geo(host), bw = Math.min(58, g.bw * .62); let s = `<svg width="${g.W}" height="${g.Ht}" role="img" aria-label="Weekly training time">${defs()}<defs><filter id="sh" x="-30%" y="-10%" width="160%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#3b4a8a" flood-opacity=".18"/></filter></defs>` + grid(g, true);
+        bs.forEach((b, i) => { const x = g.cx(i) - bw / 2, t = tot(b), y0 = g.y(t); let acc = 0, segs = '';
+          ORDER.forEach(sp => { const v = hrs(b, sp); if (v <= 0) return; const a = g.y(acc + v), h = g.y(acc) - a; segs += `<rect x="${x}" y="${a}" width="${bw}" height="${h}" fill="url(#g-${sp})"/><line x1="${x}" x2="${x + bw}" y1="${a}" y2="${a}" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/>`; acc += v; });
+          s += `<g class="col"><clipPath id="cA${i}"><path d="${rr(x, y0, bw, g.y(0) - y0, 12)}"/></clipPath><path d="${rr(x, y0, bw, g.y(0) - y0, 12)}" fill="#fff" filter="url(#sh)"/><g clip-path="url(#cA${i})">${segs}</g><title>${b.long}: ${fmtDur(t * 60)}</title></g>`; });
+        return s + xlab(g) + '</svg>'; } },
+
+    { id: 'B', title: 'B. Tracks, totals and an average line', note: 'Each bar sits in a faint rounded track (like the This week chart), the total is printed above it, and a dashed line marks your 4-week average.',
+      draw(host) { const g = geo(host, { m: { t: 30 } }), bw = Math.min(56, g.bw * .6); let s = `<svg width="${g.W}" height="${g.Ht}" role="img" aria-label="Weekly training time">${defs()}`;
+        for (let i = 0; i <= g.n; i += 2) s += `<text x="${g.m.l - 8}" y="${g.y(i * g.step) + 4}" text-anchor="end" class="ax">${Number((i * g.step).toFixed(1))}h</text>`;
+        bs.forEach((b, i) => { const x = g.cx(i) - bw / 2, t = tot(b), y0 = g.y(t); let acc = 0, segs = '';
+          ORDER.forEach(sp => { const v = hrs(b, sp); if (v <= 0) return; const a = g.y(acc + v); segs += `<rect x="${x}" y="${a}" width="${bw}" height="${g.y(acc) - a}" fill="${COL[sp]}"/><line x1="${x}" x2="${x + bw}" y1="${a}" y2="${a}" stroke="#fff" stroke-width="1.5"/>`; acc += v; });
+          s += `<g class="col"><rect x="${x}" y="${g.y(g.top)}" width="${bw}" height="${g.ih}" rx="14" fill="rgba(120,130,160,.13)"/><clipPath id="cB${i}"><rect x="${x}" y="${y0}" width="${bw}" height="${g.y(0) - y0}" rx="14"/></clipPath><g clip-path="url(#cB${i})">${segs}</g><text x="${g.cx(i)}" y="${y0 - 8}" text-anchor="middle" class="lab">${fmtDur(t * 60)}</text><title>${b.long}</title></g>`; });
+        const ya = g.y(avg); s += `<line x1="${g.m.l}" x2="${g.W - g.m.r}" y1="${ya}" y2="${ya}" stroke="#16181d" stroke-opacity=".55" stroke-dasharray="5 5"/><g transform="translate(${g.W - g.m.r - 78},${ya - 25})"><rect width="${74}" height="20" rx="10" fill="#16181d"/><text x="37" y="14" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Avg ${fmtDur(avg * 60)}</text></g>`;
+        return s + xlab(g) + '</svg>'; } },
+
+    { id: 'C', title: 'C. Smooth stacked areas', note: 'Flowing layered curves instead of bars, with a gradient under each sport and dots on the weekly totals. Shows the trend more than the individual weeks.',
+      draw(host) { const g = geo(host, { m: { l: 40, r: 24 } }); let s = `<svg width="${g.W}" height="${g.Ht}" role="img" aria-label="Weekly training time">` + '<defs>' + ORDER.map(sp => `<linearGradient id="a-${sp}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL[sp]}" stop-opacity=".85"/><stop offset="1" stop-color="${COL[sp]}" stop-opacity=".28"/></linearGradient>`).join('') + '</defs>' + grid(g, true);
+        const cum = ORDER.map((sp, k) => bs.map(b => ORDER.slice(0, k + 1).reduce((a, s2) => a + hrs(b, s2), 0))); // top edge per layer
+        for (let k = ORDER.length - 1; k >= 0; k--) { const up = bs.map((_, i) => [g.cx(i), g.y(cum[k][i])]), lo = bs.map((_, i) => [g.cx(i), g.y(k ? cum[k - 1][i] : 0)]).reverse();
+          s += `<path d="${smooth(up)}L${lo[0][0]},${lo[0][1]}${smooth(lo).replace(/^M[^C]*/, '')}Z" fill="url(#a-${ORDER[k]})"/><path d="${smooth(up)}" fill="none" stroke="${COL[ORDER[k]]}" stroke-width="2"/>`; }
+        bs.forEach((b, i) => { const t = tot(b); s += `<g class="col"><circle cx="${g.cx(i)}" cy="${g.y(t)}" r="5" fill="#fff" stroke="#16181d" stroke-width="2"/><text x="${g.cx(i) - (i === bs.length - 1 ? 10 : 0)}" y="${g.y(t) - 12}" text-anchor="${i === bs.length - 1 ? 'end' : 'middle'}" class="lab">${fmtDur(t * 60)}</text><title>${b.long}</title></g>`; });
+        return s + xlab(g) + '</svg>'; } },
+
+    { id: 'D', title: 'D. Capsule stacks with a breakdown', note: 'Every colour is its own rounded capsule with a small gap, and a row of tiles above shows the 4-week total per sport and its share.',
+      draw(host) { const g = geo(host, { height: 250 }), bw = Math.min(48, g.bw * .56), sums = ORDER.map(sp => bs.reduce((a, b) => a + hrs(b, sp), 0));
+        let s = `<div class="sumrow">` + ORDER.map((sp, k) => `<div class="sumtile"><span><i style="background:${COL[sp]}"></i>${SPORTS[sp].label}</span><b>${fmtDur(sums[k] * 60)}</b><em>${Math.round(sums[k] / totalAll * 100)}% of the time</em><div class="bar2"><span style="width:${sums[k] / totalAll * 100}%;background:${COL[sp]}"></span></div></div>`).join('') + `</div>`;
+        s += `<svg width="${g.W}" height="${g.Ht}" role="img" aria-label="Weekly training time">` + grid(g, true).replace(/stroke="#d9deea"/, 'stroke="rgba(120,130,160,.22)"');
+        bs.forEach((b, i) => { const x = g.cx(i) - bw / 2; let acc = 0, segs = ''; const parts = ORDER.filter(sp => hrs(b, sp) > 0);
+          parts.forEach(sp => { const v = hrs(b, sp), a = g.y(acc + v) + 1.5, h = Math.max(g.y(acc) - g.y(acc + v) - 3, 4); segs += `<rect x="${x}" y="${a}" width="${bw}" height="${h}" rx="${Math.min(10, h / 2)}" fill="${COL[sp]}"/>`; acc += v; });
+          s += `<g class="col">${segs}<title>${b.long}: ${fmtDur(tot(b) * 60)}</title></g>`; });
+        return s + xlab(g) + '</svg>'; } },
+
+    { id: 'E', title: 'E. Highlight this week', note: 'The current week stays in full colour with a callout, earlier weeks are softened, and a pale band sits behind it. Draws the eye to what is happening now.',
+      draw(host) { const g = geo(host, { m: { t: 40 } }), bw = Math.min(58, g.bw * .62), last = bs.length - 1; let s = `<svg width="${g.W}" height="${g.Ht}" role="img" aria-label="Weekly training time">${defs()}`;
+        s += `<rect x="${g.cx(last) - g.bw / 2 + 4}" y="${g.m.t - 8}" width="${g.bw - 8}" height="${g.ih + 8}" rx="16" fill="rgba(47,107,255,.09)"/>` + grid(g, false);
+        bs.forEach((b, i) => { const x = g.cx(i) - bw / 2, t = tot(b), y0 = g.y(t), on = i === last; let acc = 0, segs = '';
+          ORDER.forEach(sp => { const v = hrs(b, sp); if (v <= 0) return; const a = g.y(acc + v); segs += `<rect x="${x}" y="${a}" width="${bw}" height="${g.y(acc) - a}" fill="${on ? `url(#g-${sp})` : COL[sp]}"/><line x1="${x}" x2="${x + bw}" y1="${a}" y2="${a}" stroke="#fff" stroke-width="1.5"/>`; acc += v; });
+          s += `<g class="col" opacity="${on ? 1 : .42}"><clipPath id="cE${i}"><path d="${rr(x, y0, bw, g.y(0) - y0, 10)}"/></clipPath><g clip-path="url(#cE${i})">${segs}</g><title>${b.long}</title></g>`; });
+        const t = tot(bs[last]), cx = g.cx(last), cy = g.y(t);
+        s += `<g transform="translate(${Math.min(cx - 52, g.W - 112)},${cy - 36})"><rect width="104" height="26" rx="13" fill="#16181d"/><text x="52" y="17" text-anchor="middle" fill="#fff" font-size="12" font-weight="600">${fmtDur(t * 60)} so far</text></g>`;
+        s += `<text x="${cx}" y="${g.m.t - 16}" text-anchor="middle" font-size="11" fill="#6b7385">Week in progress</text>`;
+        return s + xlab(g, last) + '</svg>'; } },
+  ];
+
+  $all = document.getElementById('all');
+  $all.innerHTML = OPTS.map(o => `<section class="opt"><h2>${o.title}</h2><p>${o.note}</p>
+    <div class="card"><div class="ct">Training volume</div><div class="big">${fmtDur(totalAll * 60)} <small>last 4 weeks</small></div>
+    <div class="panel"><div style="margin-bottom:8px">${o.id === 'D' ? '' : WO.legend(ORDER)}</div><div class="chartbox" id="ch-${o.id}"></div></div></div></section>`).join('');
+  const draw = () => OPTS.forEach(o => { const h = document.getElementById('ch-' + o.id); h.innerHTML = o.draw(h); });
+  draw(); WO.onResize(draw);
+</script>
+</body>
+</html>

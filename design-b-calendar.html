@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design B: Calendar</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  body { display: flex; min-height: 100vh; }
+  aside { width: 176px; background: #fff; border-right: 1px solid var(--line); padding: var(--s6) var(--s3); flex: none; }
+  .brand { font-weight: 700; font-size: var(--fs-md); padding: 0 var(--s3) var(--s6); }
+  aside a { display: block; padding: var(--s2) var(--s3); border-radius: var(--r-sm); color: var(--muted); text-decoration: none; margin-bottom: 2px; }
+  aside a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  aside .src { margin: var(--s6) var(--s3) 0; display: block; white-space: normal; border-radius: var(--r-sm); line-height: 1.4; }
+  main { flex: 1; min-width: 0; padding: var(--s6); max-width: 1320px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s4); flex-wrap: wrap; gap: var(--s3); }
+  .head .controls { display: flex; gap: var(--s2); align-items: center; }
+
+  .strip { display: flex; align-items: center; gap: var(--s8); padding: var(--s4) var(--s6); margin-bottom: var(--s4); flex-wrap: wrap; }
+  .stat .lbl { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .val { font-size: var(--fs-xl); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .split { flex: 1; min-width: 220px; }
+  .split .stack { display: flex; height: 8px; border-radius: 99px; overflow: hidden; gap: 2px; margin: var(--s2) 0; }
+  .split .stack span { display: block; height: 100%; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: var(--s4); align-items: start; }
+  .cal { padding: var(--s3); overflow-x: auto; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 96px; gap: 4px; min-width: 640px; }
+  .dow { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: var(--s1) var(--s2); }
+  .day { min-height: 96px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); padding: 6px; background: #fff; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+  .day:hover { border-color: var(--line); background: #fafbfc; }
+  .day.out { background: var(--bg); border-color: transparent; }
+  .day.out .dn { color: #98a3b3; }
+  .day.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .dn { font-size: var(--fs-xs); font-weight: 600; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; }
+  .day.today .dn { background: var(--accent); color: #fff; }
+  .chip { font-size: 11px; font-weight: 600; padding: 1px 4px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid; font-variant-numeric: tabular-nums; }
+  .wk { background: var(--bg); border-radius: var(--r-sm); padding: var(--s2) var(--s3); display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
+  .wk b { font-size: var(--fs-md); font-weight: 600; }
+  .wk span { color: var(--muted); font-size: var(--fs-xs); }
+  .wk.none b { color: var(--muted); font-weight: 400; }
+
+  .panel { display: flex; flex-direction: column; gap: var(--s4); }
+  .panel .card { padding: var(--s4) var(--s6); }
+  .act { padding: var(--s3) 0; border-bottom: 1px solid var(--line-soft); }
+  .act:last-child { border-bottom: 0; padding-bottom: 0; }
+  .act-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+  .act-top b { font-weight: 600; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+  .facts div { font-size: var(--fs-xs); color: var(--muted); }
+  .facts b { display: block; font-size: var(--fs-md); color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wrow { display: grid; grid-template-columns: 56px 1fr 64px; gap: var(--s3); align-items: center; padding: 6px 0; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--line-soft); border-radius: 99px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 99px; }
+
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { aside { display: none; } main { padding: var(--s4); } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">Fitness tracker</div>
+  <a href="#">Overview</a><a class="on" href="#">Calendar</a><a href="#">Activities</a><a href="#">Goals</a><a href="#">Settings</a>
+  <span class="pill src">COROS · synced 8 min ago · sample data</span>
+</aside>
+
+<main>
+  <div class="head">
+    <div><h1 id="title"></h1><p class="muted">Distances on the calendar are in km. Pick a day for details.</p></div>
+    <div class="controls">
+      <button class="btn" id="today">Today</button>
+      <button class="icon-btn" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button>
+      <button class="icon-btn" id="next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button>
+    </div>
+  </div>
+
+  <section class="card strip" id="strip" aria-label="Month totals"></section>
+
+  <div class="layout">
+    <section class="card cal" aria-label="Calendar"><div class="cal-grid" id="grid"></div></section>
+    <div class="panel">
+      <section class="card"><div class="card-head"><h2 id="day-title"></h2></div><div id="day"></div></section>
+      <section class="card"><div class="card-head"><h2 id="wk-title"></h2></div><div id="week"></div></section>
+    </div>
+  </div>
+</main>
+
+<script src="shared/data.js"></script>
+<script src="shared/charts.js"></script>
+<script>
+  const { SPORTS, ORDER, TODAY, fmtKm, fmtDur, iso, addDays, weekStart } = WO;
+  const $ = id => document.getElementById(id);
+  let month = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), selDate = iso(TODAY);
+
+  function monthTotals() {
+    const t = WO.totals(WO.inRange(month, new Date(month.getFullYear(), month.getMonth() + 1, 0)));
+    const stat = (l, v) => `<div class="stat"><div class="lbl">${l}</div><div class="val">${v}</div></div>`;
+    const share = sp => t.min ? t.bySport[sp].min / t.min * 100 : 0;
+    $('strip').innerHTML = stat('Distance', `${fmtKm(t.km)} km`) + stat('Time', fmtDur(t.min)) + stat('Activities', t.count) +
+      `<div class="split"><div class="lbl muted" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Time by sport</div>
+       <div class="stack" aria-hidden="true">${ORDER.map(sp => `<span style="width:${share(sp)}%;background:var(--${sp})"></span>`).join('')}</div>
+       <div class="lg">${ORDER.map(sp => `<span><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label} ${Math.round(share(sp))}%</span>`).join('')}</div></div>`;
+  }
+
+  function calendar() {
+    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+    const gs = weekStart(month), ge = addDays(weekStart(last), 6);
+    const weeks = (WO.daysBetween(gs, ge) + 1) / 7;
+    let h = WO.WEEKDAYS.map(d => `<div class="dow">${d.slice(0, 3)}</div>`).join('') + '<div class="dow">Week</div>';
+    for (let w = 0; w < weeks; w++) {
+      const ws = addDays(gs, w * 7);
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(ws, i), key = iso(d), out = d.getMonth() !== month.getMonth();
+        const acts = out ? [] : WO.inRange(d, d);
+        const chips = acts.map(a => `<span class="chip" style="border-color:var(--${a.sport});background:var(--${a.sport}-soft)">${SPORTS[a.sport].label} ${WO.fmtDist(a)}</span>`).join('');
+        h += `<button class="day${out ? ' out' : ''}${key === iso(TODAY) ? ' today' : ''}${key === selDate ? ' sel' : ''}" data-d="${key}" aria-label="${WO.fmtDay(d)}, ${acts.length} ${acts.length === 1 ? 'activity' : 'activities'}"><span class="dn">${d.getDate()}</span>${chips}</button>`;
+      }
+      const wt = WO.totals(WO.inRange(ws, addDays(ws, 6)));
+      h += ws > TODAY ? '<div class="wk"></div>' : wt.count ? `<div class="wk"><b>${fmtKm(wt.km)} km</b><span>${fmtDur(wt.min)}</span></div>` : `<div class="wk none"><b>No activity</b></div>`;
+    }
+    $('grid').innerHTML = h;
+    $('grid').querySelectorAll('.day').forEach(b => b.onclick = () => { selDate = b.dataset.d; const d = WO.parse(selDate); if (d.getMonth() !== month.getMonth()) month = new Date(d.getFullYear(), d.getMonth(), 1); render(); });
+  }
+
+  function panel() {
+    const d = WO.parse(selDate), acts = WO.inRange(d, d);
+    $('day-title').textContent = `${WO.WEEKDAYS[(d.getDay() + 6) % 7]}, ${WO.fmtShort(d)}`;
+    $('day').innerHTML = acts.length ? acts.map(a => `<div class="act">
+      <div class="act-top"><b>${WO.esc(a.name)}</b>${WO.tag(a.sport)}</div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">Started ${a.start}</div>
+      <div class="facts"><div><b>${WO.fmtDist(a)} km</b>Distance</div><div><b>${fmtDur(a.min)}</b>Time</div><div><b>${WO.paceOf(a)}</b>Pace</div>
+      <div><b>${a.elev ? a.elev + ' m' : '-'}</b>Elevation</div><div><b>${a.hr} bpm</b>Avg heart rate</div></div></div>`).join('')
+      : `<div class="empty">${d > TODAY ? 'Nothing here yet.' : 'Rest day. No activities logged.'}</div>`;
+
+    const ws = weekStart(d), t = WO.totals(WO.inRange(ws, addDays(ws, 6))), maxKm = Math.max(...ORDER.map(sp => t.bySport[sp].km), 1);
+    $('wk-title').textContent = `Week of ${WO.fmtShort(ws)}`;
+    $('week').innerHTML = `<div style="display:flex;gap:24px;margin-bottom:8px"><div class="stat"><div class="lbl">Distance</div><div class="val">${fmtKm(t.km)} km</div></div><div class="stat"><div class="lbl">Time</div><div class="val">${fmtDur(t.min)}</div></div></div>` +
+      ORDER.map(sp => `<div class="wrow"><span><i class="dot" style="background:var(--${sp})"></i>&nbsp; ${SPORTS[sp].label}</span><div class="bar" aria-hidden="true"><span style="width:${t.bySport[sp].km / maxKm * 100}%;background:var(--${sp})"></span></div><span style="text-align:right">${fmtKm(t.bySport[sp].km)} km</span></div>`).join('');
+  }
+
+  function render() {
+    $('title').textContent = `${WO.MONTHS[month.getMonth()]} ${month.getFullYear()}`;
+    $('next').disabled = new Date(month.getFullYear(), month.getMonth() + 1, 1) > TODAY;
+    $('prev').disabled = month <= WO.DATA_START;
+    monthTotals(); calendar(); panel();
+  }
+  $('prev').onclick = () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); selDate = iso(month); render(); };
+  $('next').onclick = () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); selDate = iso(month); render(); };
+  $('today').onclick = () => { month = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); selDate = iso(TODAY); render(); };
+  render();
+</script>
+</body>
+</html>

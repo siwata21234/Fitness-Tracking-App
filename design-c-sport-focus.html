@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design C: Sport focus</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* the accent follows the chosen sport */
+  body { --a: var(--accent); --a-soft: var(--accent-soft); }
+  body[data-sport="bike"] { --a: var(--bike); --a-soft: var(--bike-soft); }
+  body[data-sport="run"]  { --a: var(--run);  --a-soft: var(--run-soft); }
+  body[data-sport="swim"] { --a: #5b4fa8;     --a-soft: var(--swim-soft); }
+
+  .top { background: #fff; border-bottom: 1px solid var(--line); height: 56px; padding: 0 var(--s8); display: flex; align-items: center; gap: var(--s8); }
+  .brand { font-weight: 700; font-size: var(--fs-md); }
+  .top nav { display: flex; gap: var(--s6); height: 100%; }
+  .top nav a { display: flex; align-items: center; color: var(--muted); text-decoration: none; }
+  .top nav a.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--text); }
+  .src { margin-left: auto; }
+  main { max-width: 1200px; margin: 0 auto; padding: var(--s8); }
+
+  .tabs { display: flex; gap: var(--s2); margin-bottom: var(--s6); flex-wrap: wrap; }
+  .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: var(--s2) var(--s4); font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: var(--s2); }
+  .tabs button:hover { color: var(--text); background: var(--line-soft); }
+  .tabs button[aria-pressed="true"] { background: var(--a-soft); border-color: var(--a); color: var(--text); }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--s4); gap: var(--s4); flex-wrap: wrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); margin-bottom: var(--s4); }
+  .stat { padding: var(--s4) var(--s6); border-left: 4px solid var(--a); }
+  .stat .lbl { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .val { font-size: var(--fs-2xl); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .stat .val small { font-size: var(--fs-md); color: var(--muted); font-weight: 500; }
+
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s4); margin-bottom: var(--s4); align-items: start; }
+  .side { display: flex; flex-direction: column; gap: var(--s4); }
+  .ctl { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; }
+
+  .goal-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s2); }
+  .goal-top b { font-size: var(--fs-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .track { position: relative; height: 10px; background: var(--line-soft); border-radius: 99px; margin: var(--s3) 0 var(--s2); }
+  .track .fill { position: absolute; inset: 0 auto 0 0; background: var(--a); border-radius: 99px; }
+  .track .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+  .best { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line-soft); }
+  .best:last-child { border-bottom: 0; padding-bottom: 0; }
+  .best b { font-variant-numeric: tabular-nums; }
+  .best small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+  .b-r { text-align: right; }
+
+  @media (max-width: 900px) {
+    main { padding: var(--s4); } .top { padding: 0 var(--s4); gap: var(--s4); } .src { display: none; }
+    .stats, .grid2 { grid-template-columns: 1fr; } .tbl .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body data-sport="all">
+<header class="top">
+  <span class="brand">Fitness tracker</span>
+  <nav><a class="on" href="#">Training</a><a href="#">Calendar</a><a href="#">Goals</a><a href="#">Settings</a></nav>
+  <span class="pill src">COROS · synced 8 min ago · sample data</span>
+</header>
+
+<main>
+  <div class="tabs" id="tabs" aria-label="Sport"></div>
+
+  <div class="head"><div><h1 id="title"></h1><p class="muted">Last 30 days compared with the 30 days before</p></div></div>
+  <section class="stats" id="stats"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <div><h2 id="chart-title"></h2><div id="legend" style="margin-top:4px"></div></div>
+        <div class="ctl">
+          <div class="seg" id="unit" aria-label="Group by"><button data-u="week" aria-pressed="true">Weeks</button><button data-u="month" aria-pressed="false">Months</button></div>
+          <div class="seg" id="metric" aria-label="Metric"><button data-m="km" aria-pressed="true">Distance</button><button data-m="hrs" aria-pressed="false">Time</button></div>
+        </div>
+      </div>
+      <div id="chart"></div>
+    </div>
+    <div class="side">
+      <div class="card"><div class="card-head"><h2>December goal</h2></div><div id="goal"></div></div>
+      <div class="card"><div class="card-head"><h2>Personal bests</h2><span class="muted" style="font-size:12px">All time</span></div><div id="bests"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Recent activities</h2></div>
+    <div id="acts"></div>
+  </section>
+</main>
+
+<script src="shared/data.js"></script>
+<script src="shared/charts.js"></script>
+<script>
+  const { SPORTS, ORDER, TODAY, fmtKm, fmtDur, addDays } = WO;
+  const $ = id => document.getElementById(id);
+  let sport = 'all', unit = 'week', metric = 'km';
+
+  // Monthly targets. "All" is a time target in hours, each sport is a distance target in km.
+  const GOALS = { all: { hrs: 28 }, bike: { km: 260 }, run: { km: 80 }, swim: { km: 10 } };
+
+  function deltaHTML(cur, prev) {
+    if (!prev) return '';
+    const pct = (cur - prev) / prev * 100, arrow = Math.abs(pct) < 0.5 ? '=' : pct > 0 ? '▲' : '▼';
+    return `<span class="delta">${arrow} ${Math.abs(pct).toFixed(1)}%</span> <span class="muted" style="font-size:12px">vs prior 30 days</span>`;
+  }
+  const mine = list => sport === 'all' ? list : list.filter(a => a.sport === sport);
+
+  function bests() {
+    const all = mine(WO.ACTIVITIES), out = [];
+    const top = (label, list, key, fmt) => { if (!list.length) return; const a = list.reduce((m, x) => key(x) > key(m) ? x : m); out.push([label, fmt(a), `${a.name}, ${WO.fmtShort(WO.parse(a.date))}`]); };
+    if (sport === 'all') {
+      ORDER.forEach(sp => top(`Longest ${sp === 'bike' ? 'ride' : sp}`, all.filter(a => a.sport === sp), a => a.km, a => `${WO.fmtDist(a)} km`));
+    } else {
+      top('Longest distance', all, a => a.km, a => `${WO.fmtDist(a)} km`);
+      top('Longest time', all, a => a.min, a => fmtDur(a.min));
+      if (sport !== 'swim') top('Most climbing', all, a => a.elev, a => `${a.elev} m`);
+      const minKm = { bike: 20, run: 5, swim: 1 }[sport];
+      // fastest = highest km per minute, among sessions long enough to count
+      top('Fastest average', all.filter(a => a.km >= minKm), a => a.km / a.min, a => WO.paceOf(a));
+    }
+    $('bests').innerHTML = out.map(([l, v, d]) => `<div class="best"><div>${l}<small>${WO.esc(d)}</small></div><b class="b-r">${v}</b></div>`).join('');
+  }
+
+  function goal() {
+    const g = GOALS[sport], ms = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), dim = new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0).getDate();
+    const t = WO.totals(mine(WO.inRange(ms, TODAY))), done = g.hrs ? t.min / 60 : t.km, target = g.hrs || g.km;
+    const expected = target * TODAY.getDate() / dim, ratio = done / expected;
+    const status = ratio >= 1.05 ? 'Ahead of pace' : ratio >= 0.95 ? 'On pace' : 'Behind pace';
+    const f = v => g.hrs ? `${v.toFixed(1)} h` : `${v.toFixed(1)} km`;
+    $('goal').innerHTML = `<div class="goal-top"><b>${f(done)}</b><span class="muted">of ${f(target)}</span></div>
+      <div class="track" role="img" aria-label="${f(done)} of ${f(target)}"><div class="fill" style="width:${Math.min(100, done / target * 100)}%"></div><div class="mark" style="left:${expected / target * 100}%" title="Where you would be on a steady pace"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">${status}</span><span class="muted" style="font-size:12px">Marker: ${f(expected)} by today</span></div>`;
+  }
+
+  function render() {
+    document.body.dataset.sport = sport;
+    const sports = sport === 'all' ? ORDER : [sport];
+    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === sport));
+    document.querySelectorAll('#unit button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === unit));
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    $('title').textContent = sport === 'all' ? 'All sports' : SPORTS[sport].label;
+
+    // last 30 days vs the 30 before
+    const cur = WO.totals(mine(WO.inRange(addDays(TODAY, -29), TODAY))), prev = WO.totals(mine(WO.inRange(addDays(TODAY, -59), addDays(TODAY, -30))));
+    $('stats').innerHTML = [['Distance', `${fmtKm(cur.km)} <small>km</small>`, cur.km, prev.km], ['Time', fmtDur(cur.min), cur.min, prev.min], ['Activities', cur.count, cur.count, prev.count]]
+      .map(([l, v, c, p]) => `<div class="card stat"><div class="lbl">${l}</div><div class="val">${v}</div>${deltaHTML(c, p)}</div>`).join('');
+
+    // trend chart with a 4-slot moving average
+    const bs = unit === 'week' ? WO.buckets('week', addDays(WO.weekStart(TODAY), -77), 12) : WO.buckets('month', new Date(TODAY.getFullYear(), TODAY.getMonth() - 11, 1), 12);
+    const val = b => sports.reduce((s, sp) => s + (metric === 'km' ? b.bySport[sp].km : b.bySport[sp].min / 60), 0);
+    const line = bs.map((_, i) => { const w = bs.slice(Math.max(0, i - 3), i + 1); return w.reduce((s, b) => s + val(b), 0) / w.length; });
+    $('chart-title').textContent = `${metric === 'km' ? 'Distance' : 'Time'} per ${unit}, last 12 ${unit}s`;
+    $('legend').innerHTML = WO.legend(sports, '<span><i style="width:16px;border-top:2px dashed var(--text);display:inline-block"></i>4-' + unit + ' average</span>');
+    WO.stackedBars($('chart'), bs, { metric, sports, line, height: 300, ariaLabel: `${metric === 'km' ? 'Distance' : 'Time'} per ${unit}` });
+
+    goal(); bests();
+
+    const rows = mine(WO.ACTIVITIES).slice(-8).reverse();
+    $('acts').innerHTML = `<table class="tbl"><thead><tr><th>Date</th><th>Activity</th><th class="r">Distance</th><th class="r">Time</th><th class="r hide-sm">Avg pace</th><th class="r hide-sm">Avg heart rate</th></tr></thead><tbody>` +
+      rows.map(a => `<tr><td class="num">${WO.fmtDay(WO.parse(a.date))}</td><td>${WO.esc(a.name)}${sport === 'all' ? ' &nbsp;' + WO.tag(a.sport) : ''}</td><td class="r num">${WO.fmtDist(a)} km</td><td class="r num">${fmtDur(a.min)}</td><td class="r num hide-sm">${WO.paceOf(a)}</td><td class="r num hide-sm">${a.hr} bpm</td></tr>`).join('') + '</tbody></table>';
+  }
+
+  $('tabs').innerHTML = [['all', 'All sports'], ...ORDER.map(s => [s, SPORTS[s].label])]
+    .map(([s, l]) => `<button data-s="${s}" aria-pressed="false">${s === 'all' ? '' : `<i class="dot" style="background:var(--${s})"></i>`}${l}</button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { sport = b.dataset.s; render(); });
+  document.querySelectorAll('#unit button').forEach(b => b.onclick = () => { unit = b.dataset.u; render(); });
+  document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.m; render(); });
+  WO.onResize(render);
+  render();
+</script>
+</body>
+</html>

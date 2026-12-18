@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness tracker: Settings</title>
+<meta name="claude:search" content="Settings page for a bike, run and swim fitness tracker. Shows the data sources that feed the app (Strava, Garmin and COROS) as cards with a logo, connection status, last sync and activity count, and a connect/disconnect button, plus a Zwift card where you enter the folder that bike workout files are saved to. Sample connections only.">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  .page-title { display: block; margin-bottom: var(--s4); }
+  .page-title p { color: var(--muted); margin-top: var(--s1); }
+  .group-head { margin: var(--s6) var(--s2) var(--s3); }
+  .group-head h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
+  .group-head p { color: var(--muted); margin-top: 2px; }
+
+  .sources { display: flex; flex-direction: column; gap: var(--s4); max-width: 760px; }
+
+  /* ---- a source ---- */
+  .src { padding: var(--s4) var(--s5, 20px); display: flex; flex-direction: column; gap: var(--s3); transition: opacity .2s; }
+  .src.is-off { opacity: .72; }
+  .src-top { display: flex; align-items: center; gap: var(--s3); }
+  .logo { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; flex: none; background: #fff; border: 1px solid rgba(22, 24, 29, .08); overflow: hidden; }
+  .logo.strava { background: #fc4c02; border-color: #fc4c02; }
+  .logo.strava svg { width: 32px; height: 32px; fill: #fff; }
+  .logo.coros { border-color: #0b1a2e; }
+  .logo img { width: 100%; height: 100%; display: block; }
+  .logo .wm { font-weight: 800; font-size: 10px; letter-spacing: .06em; color: #111; }
+  .logo.garmin .wm { font-size: 9px; letter-spacing: .04em; }
+  .logo.garmin .wm i { display: block; width: 0; height: 0; margin: 2px auto 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid #007cc3; }
+  .src.is-off .logo { filter: grayscale(1); }
+  .src-name b { display: block; font-size: var(--fs-md); line-height: 1.2; }
+  .src-name span { font-size: var(--fs-xs); color: var(--muted); }
+  .status { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; padding: 3px 10px; border-radius: 99px; white-space: nowrap; background: #d9f7be; color: #2b6a0c; }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .status.off { background: rgba(22, 24, 29, .07); color: var(--muted); } .status.off i { background: #98a2b3; }
+  .src-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+  .src-stats div { font-size: var(--fs-xs); color: var(--muted); }
+  .src-stats b { display: block; font-size: var(--fs-md); color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .src-off-msg { font-size: var(--fs-sm); color: var(--muted); }
+  .src-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); flex-wrap: wrap; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* destination card: folder field */
+  .logo.zwift { background: #fc6719; border-color: #fc6719; } .logo.zwift img { object-fit: cover; }
+  .field label { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field input { width: 100%; font: inherit; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 10px; min-height: 36px; }
+  .field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .field input[aria-invalid="true"] { border-color: #d92d20; }
+  .hint { font-size: var(--fs-xs); color: var(--muted); } .hint.err { color: #b42318; }
+
+  .note { margin: var(--s4) var(--s2) 0; font-size: var(--fs-sm); color: var(--muted); }
+
+  @media (max-width: 480px) { .page-title h1 { font-size: var(--fs-xl); } .src-stats b { font-size: var(--fs-sm); } }
+</style>
+</head>
+<body>
+<main class="main"><div class="wrap">
+  <div class="page-title"><h1>Settings</h1><p>Manage how your training data gets into the tracker.</p></div>
+
+  <div class="group-head"><h2>Data sources</h2><p>Workouts flow in from these apps and devices into one place.</p></div>
+  <section class="sources" id="sources" aria-label="Connected data sources"></section>
+  <p class="note">These connections are a preview. Nothing is linked to a real account yet, so the buttons only change what is shown here.</p>
+
+  <div class="group-head"><h2>Send workouts to</h2><p>Where bike workout files go when you download them from the Plan page.</p></div>
+  <section class="sources" id="dest" aria-label="Workout destinations">
+    <article class="card src" id="zwift">
+      <div class="src-top"><span class="logo zwift" aria-hidden="true"><img src="shared/logos/zwift.png" alt=""></span>
+        <div class="src-name"><b>Zwift</b><span>Bike workouts (.zwo files)</span></div>
+        <span class="status off" id="zf-status"><i></i>No folder</span></div>
+      <div class="field"><label for="zf">Zwift workouts folder</label>
+        <input id="zf" type="text" spellcheck="false" autocomplete="off" placeholder="...\Documents\Zwift\Workouts\your Zwift ID">
+        <div class="hint" style="margin-top:4px">Usually Documents\Zwift\Workouts, then the folder named with your Zwift ID. Paste the full path.</div></div>
+      <div class="hint" id="zf-msg" role="status"></div>
+      <div class="src-foot"><button class="btn" id="zf-clear">Clear</button><button class="btn primary" id="zf-save">Save folder</button></div>
+    </article>
+  </section>
+  <p class="note" id="zf-mode"></p>
+</div></main>
+
+<script src="shared/data.js"></script>
+<script src="shared/zwiftfolder.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  WO.shell('dashboard', 'settings.html');
+  const $ = id => document.getElementById(id);
+  const N = WO.ACTIVITIES.length, since = N ? `${WO.fmtShort(WO.DATA_START)}, ${WO.DATA_START.getFullYear()}` : 'No data yet';
+
+  // Nothing is really connected yet, so every source starts off and the buttons only toggle the display. Logos: COROS is the official icon file the user supplied (shared/logos/coros.png); Strava and Garmin are simplified marks drawn inline, not official artwork.
+  const SOURCES = [
+    { id: 'coros',  name: 'COROS',  tag: 'COROS watch',            logo: '<img src="shared/logos/coros.png" alt="">', on: false, sync: '', count: N, since },
+    { id: 'strava', name: 'Strava', tag: 'Activities and segments', logo: '<svg viewBox="0 0 24 24"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>', on: false, sync: '', count: N, since },
+    { id: 'garmin', name: 'Garmin', tag: 'Garmin Connect',          logo: '<span class="wm">GARMIN<i></i></span>', on: false, sync: '', count: N, since },
+  ];
+
+  function sourceCard(s) {
+    const body = s.on
+      ? `<div class="src-stats"><div><b>${s.sync}</b>Last sync</div><div><b>${s.count.toLocaleString('en-US')}</b>Activities</div><div><b>${s.since}</b>Since</div></div>`
+      : `<div class="src-off-msg">Connect ${s.name} to start importing workouts.</div>`;
+    return `<article class="card src${s.on ? '' : ' is-off'}" data-id="${s.id}">
+      <div class="src-top"><span class="logo ${s.id}" aria-hidden="true">${s.logo}</span>
+        <div class="src-name"><b>${s.name}</b><span>${s.tag}</span></div>
+        <span class="status${s.on ? '' : ' off'}"><i></i>${s.on ? 'Connected' : 'Not connected'}</span></div>
+      ${body}
+      <div class="src-foot"><button class="btn${s.on ? '' : ' primary'}" data-id="${s.id}">${s.on ? 'Disconnect' : 'Connect'}</button></div></article>`;
+  }
+
+  function render() {
+    $('sources').innerHTML = SOURCES.map(sourceCard).join('');
+  }
+  $('sources').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = SOURCES.find(x => x.id === b.dataset.id); s.on = !s.on; if (s.on) s.sync = 'just now';
+    render();
+    document.querySelector(`.src[data-id="${s.id}"] button`).focus(); // keep keyboard focus on the same button after the redraw
+  };
+  render();
+
+  // ---- Zwift folder ----
+  // A web page cannot write into a folder, so the file is saved by the local server (node serve.js).
+  // Where that server is not running (the Claude artifact, a phone), the folder is remembered but downloads use the browser.
+  const zf = WO.zwiftFolder, say = (t, err) => { $('zf-msg').textContent = t; $('zf-msg').className = 'hint' + (err ? ' err' : ''); };
+  function zfStatus() {
+    const on = !!zf.get();
+    $('zf-status').className = 'status' + (on ? '' : ' off'); $('zf-status').lastChild.textContent = on ? 'Folder set' : 'No folder';
+    $('zwift').classList.toggle('is-off', !on);
+  }
+  $('zf').value = zf.get(); zfStatus();
+  zf.available().then(up => { $('zf-mode').textContent = up
+    ? 'Running from the local server: bike workouts are saved straight into this folder when you press Download for Zwift.'
+    : 'This page is not running from the local server on your computer (node serve.js), so the folder cannot be used for automatic saving here. Bike workouts download through your browser instead, as a .zip in the Claude artifact.'; });
+  $('zf-save').onclick = async () => {
+    const v = $('zf').value.trim(); $('zf').removeAttribute('aria-invalid');
+    if (!v) { zf.set(''); zfStatus(); return say('Folder cleared.'); }
+    const r = await zf.check(v);
+    if (r.unavailable) { zf.set(v); zfStatus(); return say('Saved. It cannot be checked or used from here, see the note below.'); }
+    if (!r.ok) { $('zf').setAttribute('aria-invalid', 'true'); return say(r.error || 'Could not check that folder.', true); }
+    zf.set(v); $('zf').value = zf.get(); zfStatus();
+    say(r.looksLikeZwift ? 'Folder found. Bike workouts will be saved here.' : 'Folder found and saved, but it does not look like a Zwift Workouts folder. Double-check the path.');
+  };
+  $('zf-clear').onclick = () => { $('zf').value = ''; zf.set(''); zfStatus(); say('Folder cleared.'); };
+</script>
+</body>
+</html>

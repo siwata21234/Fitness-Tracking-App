@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design A: Overview</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  .top { background: #fff; border-bottom: 1px solid var(--line); height: 56px; padding: 0 var(--s8); display: flex; align-items: center; gap: var(--s8); }
+  .brand { font-weight: 700; font-size: var(--fs-md); }
+  .top nav { display: flex; gap: var(--s6); height: 100%; }
+  .top nav a { display: flex; align-items: center; color: var(--muted); text-decoration: none; }
+  .top nav a.on { color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .src { margin-left: auto; }
+  main { max-width: 1200px; margin: 0 auto; padding: var(--s8); }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s6); }
+  .controls { display: flex; gap: var(--s2); align-items: center; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4); margin-bottom: var(--s4); }
+  .kpi { padding: var(--s4) var(--s6); }
+  .kpi .lbl { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .val { font-size: var(--fs-2xl); font-weight: 600; line-height: 1.25; margin: var(--s1) 0; font-variant-numeric: tabular-nums; }
+  .kpi .val small { font-size: var(--fs-md); font-weight: 500; color: var(--muted); }
+  .kpi .cmp { font-size: var(--fs-xs); }
+
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s4); margin-bottom: var(--s4); }
+  .sp-row { padding: var(--s3) 0; border-bottom: 1px solid var(--line-soft); }
+  .sp-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .sp-top { display: flex; justify-content: space-between; margin-bottom: var(--s1); }
+  .sp-name { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 600; }
+  .sp-share { color: var(--muted); font-size: var(--fs-xs); }
+  .sp-nums { display: flex; gap: var(--s6); margin-bottom: var(--s2); }
+  .sp-nums b { font-size: var(--fs-lg); font-weight: 600; }
+  .bar { height: 6px; background: var(--line-soft); border-radius: 99px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 99px; }
+  .hint { font-size: var(--fs-xs); color: var(--muted); margin-top: var(--s3); }
+
+  .filter { display: inline-flex; align-items: center; gap: var(--s2); }
+  .filter button { border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; }
+  .more { display: block; margin: var(--s3) auto 0; }
+
+  @media (max-width: 900px) {
+    main { padding: var(--s4); } .top { padding: 0 var(--s4); gap: var(--s4); } .src { display: none; }
+    .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; }
+    .tbl .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Fitness tracker</span>
+  <nav><a class="on" href="#">Overview</a><a href="#">Activities</a><a href="#">Goals</a><a href="#">Settings</a></nav>
+  <span class="pill src">COROS · synced 8 min ago · sample data</span>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <h1 id="title">This week</h1>
+      <p class="muted" id="range"></p>
+    </div>
+    <div class="controls">
+      <div class="seg" id="kind" aria-label="Time period">
+        <button data-k="week" aria-pressed="true">Week</button>
+        <button data-k="month" aria-pressed="false">Month</button>
+        <button data-k="year" aria-pressed="false">Year</button>
+      </div>
+      <button class="icon-btn" id="prev" aria-label="Previous period"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button>
+      <button class="icon-btn" id="next" aria-label="Next period"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button>
+    </div>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Totals"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <h2 id="chart-title">Distance</h2>
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+          <div id="legend"></div>
+          <div class="seg" id="metric" aria-label="Chart metric">
+            <button data-m="km" aria-pressed="true">Distance</button>
+            <button data-m="hrs" aria-pressed="false">Time</button>
+          </div>
+        </div>
+      </div>
+      <div id="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>By sport</h2></div>
+      <div id="sports"></div>
+      <p class="hint">Bars show each sport's share of total time.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Activities</h2>
+      <div class="filter" id="filter"></div>
+    </div>
+    <div id="acts"></div>
+  </section>
+</main>
+
+<script src="shared/data.js"></script>
+<script src="shared/charts.js"></script>
+<script>
+  const { SPORTS, ORDER, TODAY, fmtKm, fmtDur } = WO;
+  const $ = id => document.getElementById(id);
+  let kind = 'week', anchor = TODAY, metric = 'km', sel = -1, showAll = false;
+
+  function deltaHTML(cur, prev, p) {
+    if (!prev) return '<span class="muted">No earlier data to compare</span>';
+    const pct = (cur - prev) / prev * 100;
+    const arrow = Math.abs(pct) < 0.5 ? '=' : pct > 0 ? '▲' : '▼';
+    const basis = p.isCurrent ? `vs same days last ${p.kind}` : `vs previous ${p.kind}`;
+    return `<span class="delta">${arrow} ${Math.abs(pct).toFixed(1)}%</span> <span class="muted">${basis}</span>`;
+  }
+
+  function render() {
+    const p = WO.period(kind, anchor);
+    const list = WO.inRange(p.start, p.end), t = WO.totals(list);
+    const pt = WO.totals(WO.inRange(p.prevStart, p.prevEnd));
+
+    $('title').textContent = p.isCurrent ? `This ${kind}` : kind === 'week' ? `Week of ${WO.fmtShort(p.start)}` : WO.rangeLabel(p);
+    $('range').textContent = WO.rangeLabel(p);
+    $('next').disabled = p.end >= TODAY;
+    $('prev').disabled = p.start <= WO.DATA_START;
+    document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+
+    const cards = [
+      ['Distance', `${fmtKm(t.km)} <small>km</small>`, t.km, pt.km],
+      ['Time', fmtDur(t.min), t.min, pt.min],
+      ['Activities', t.count, t.count, pt.count],
+      ['Elevation gain', `${t.elev.toLocaleString('en-US')} <small>m</small>`, t.elev, pt.elev],
+    ];
+    $('kpis').innerHTML = cards.map(([l, v, c, pr]) =>
+      `<div class="card kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="cmp">${deltaHTML(c, pr, p)}</div></div>`).join('');
+
+    // chart
+    $('chart-title').textContent = (metric === 'km' ? 'Distance' : 'Time') + (p.unit === 'month' ? ' by month' : ' by day');
+    $('legend').innerHTML = WO.legend(ORDER);
+    WO.stackedBars($('chart'), p.buckets, {
+      metric, selected: sel, height: 260, ariaLabel: `${metric === 'km' ? 'Distance' : 'Time'} by ${p.unit}, ${WO.rangeLabel(p)}`,
+      onSelect: i => { sel = sel === i ? -1 : i; showAll = false; render(); },
+    });
+
+    // by sport
+    $('sports').innerHTML = ORDER.map(sp => {
+      const s = t.bySport[sp], share = t.min ? s.min / t.min * 100 : 0;
+      return `<div class="sp-row">
+        <div class="sp-top"><span class="sp-name"><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span><span class="sp-share num">${Math.round(share)}% of time</span></div>
+        <div class="sp-nums"><div><b class="num">${fmtKm(s.km)}</b> <span class="muted">km</span></div><div><b class="num">${fmtDur(s.min)}</b></div><div class="muted" style="align-self:flex-end">${s.count} ${s.count === 1 ? 'activity' : 'activities'}</div></div>
+        <div class="bar" aria-hidden="true"><span style="width:${share}%;background:var(--${sp})"></span></div></div>`;
+    }).join('');
+
+    // activities
+    const shown = sel >= 0 ? p.buckets[sel].list : list;
+    $('filter').innerHTML = sel >= 0 ? `<span class="pill">Showing ${WO.esc(p.buckets[sel].long)}</span><button id="clear">Clear</button>` : '';
+    if (sel >= 0) $('clear').onclick = () => { sel = -1; render(); };
+    const rows = shown.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    const vis = showAll ? rows : rows.slice(0, 6);
+    $('acts').innerHTML = !rows.length ? '<div class="empty">No activities in this period.</div>' :
+      `<table class="tbl"><thead><tr><th>Date</th><th>Activity</th><th class="r">Distance</th><th class="r">Time</th><th class="r hide-sm">Avg pace</th><th class="r hide-sm">Elevation</th></tr></thead><tbody>` +
+      vis.map(a => `<tr><td class="num">${WO.fmtDay(WO.parse(a.date))}</td><td>${WO.esc(a.name)} &nbsp;${WO.tag(a.sport)}</td>
+        <td class="r num">${WO.fmtDist(a)} km</td><td class="r num">${fmtDur(a.min)}</td><td class="r num hide-sm">${WO.paceOf(a)}</td><td class="r num hide-sm">${a.elev ? a.elev + ' m' : '-'}</td></tr>`).join('') +
+      `</tbody></table>` + (rows.length > 6 ? `<button class="btn more" id="more">${showAll ? 'Show fewer' : `Show all ${rows.length}`}</button>` : '');
+    if ($('more')) $('more').onclick = () => { showAll = !showAll; render(); };
+  }
+
+  document.querySelectorAll('#kind button').forEach(b => b.onclick = () => { kind = b.dataset.k; anchor = TODAY; sel = -1; showAll = false; render(); });
+  document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.m; render(); });
+  $('prev').onclick = () => { anchor = WO.shift(kind, anchor, -1); sel = -1; showAll = false; render(); };
+  $('next').onclick = () => { anchor = WO.shift(kind, anchor, 1); sel = -1; showAll = false; render(); };
+  WO.onResize(render);
+  render();
+</script>
+</body>
+</html>

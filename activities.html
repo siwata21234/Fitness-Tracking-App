@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness tracker: Activities</title>
+<meta name="claude:search" content="Activities drill-down page for a bike, run and swim fitness tracker. Filter past workouts by date range, training block, sport, distance, duration and name, then see summary totals and a sortable table of every activity. Sample data only.">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  .page-title { display: block; margin-bottom: var(--s4); }
+  .page-title p { color: var(--muted); margin-top: var(--s1); }
+  .tiles, .results { margin-top: var(--s4); }
+
+  /* ---- filters: a search box and a row of pills, each pill opens a small menu ---- */
+  .filters { position: relative; z-index: 10; } /* above the tiles below, so an open menu is not covered */
+  input, select { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 7px 10px; min-height: 36px; }
+  input:focus-visible, select:focus-visible, .pill:focus-visible, .it:focus-visible, .th:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input[aria-invalid="true"] { border-color: #d92d20; }
+  input::placeholder { color: #98a2b3; }
+  .searchbox { position: relative; }
+  .searchbox svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #8a93a6; pointer-events: none; }
+  .searchbox input { width: 100%; min-height: 42px; padding-left: 38px; border-radius: var(--r-md); }
+  .pills { position: relative; display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 14px; border-radius: 99px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .95); font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; max-width: 100%; }
+  .pill .pv { overflow: hidden; text-overflow: ellipsis; }
+  .pill svg { width: 15px; height: 15px; flex: none; color: #8a93a6; transition: transform .15s; }
+  .pill:hover { background: rgba(255, 255, 255, .85); }
+  .pill.act { background: rgba(47, 107, 255, .12); border-color: rgba(47, 107, 255, .45); color: #1d4ed8; }
+  .pill.act svg { color: #1d4ed8; } .pill.act:hover { background: rgba(47, 107, 255, .18); }
+  .pill[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .pop { position: absolute; z-index: 30; width: 320px; max-width: 100%; max-height: 380px; overflow-y: auto; padding: 8px; border-radius: 18px; background: rgba(255, 255, 255, .97); border: 1px solid #fff; box-shadow: 0 16px 40px rgba(60, 50, 130, .22); }
+  .pop.narrow { width: 230px; }
+  .it { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: var(--fs-sm); color: var(--text); text-align: left; cursor: pointer; }
+  .it:hover { background: rgba(120, 130, 160, .1); }
+  .it[aria-pressed="true"] { background: rgba(47, 107, 255, .1); color: #1d4ed8; font-weight: 600; }
+  .it small { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--muted); }
+  .it .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+  .it .tick { width: 16px; height: 16px; flex: none; visibility: hidden; } .it[aria-pressed="true"] .tick { visibility: visible; }
+  .pop .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); padding: 10px 6px 4px; }
+  .pop .two.top { border-top: 1px solid var(--line-soft); margin-top: 6px; }
+  .pop label { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .pop input { width: 100%; background: #f3f5fb; border-color: #e6e9f3; }
+  .fbtn, .chips2, .sheet-head, .sheet-foot { display: none; }
+  .srow { display: flex; gap: var(--s2); } .srow .searchbox { flex: 1; min-width: 0; }
+  .fbtn { align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: var(--r-md); background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .95); font: inherit; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
+  .fbtn svg { width: 17px; height: 17px; color: #8a93a6; }
+  .badge2 { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+  .xchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 12px; border-radius: 99px; border: 1px solid rgba(47, 107, 255, .45); background: rgba(47, 107, 255, .12); color: #1d4ed8; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .xchip svg { width: 14px; height: 14px; }
+  .scrim { display: none; }
+  @media (max-width: 700px) {
+    .fbtn { display: inline-flex; }
+    .chips2 { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s3); } .chips2:empty { display: none; }
+    /* the pills become a bottom sheet: each menu turns into a plain section */
+    .pills { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; margin: 0; display: block; max-height: 86vh; overflow-y: auto; padding: 4px 16px 16px; border-radius: 22px 22px 0 0; background: #fff; box-shadow: 0 -10px 40px rgba(40, 40, 90, .3); transform: translateY(105%); visibility: hidden; transition: transform .22s, visibility 0s .22s; }
+    .pills.sheet-open { transform: none; visibility: visible; transition: transform .22s; }
+    .pills .pill { display: none; }
+    .pills .pop, .pills .pop[hidden] { display: block; position: static; width: auto; max-width: none; max-height: none; box-shadow: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; padding: 12px 0 4px; background: none; }
+    .pop::before { content: attr(aria-label); display: block; padding: 0 12px 4px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    #pop-presets, #pop-sports, #pop-durs, #pop-blocks { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px; }
+    #pop-blocks { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+    #pop-presets .it, #pop-sports .it, #pop-durs .it { width: auto; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; }
+    #pop-presets .it[aria-pressed="true"], #pop-sports .it[aria-pressed="true"], #pop-durs .it[aria-pressed="true"] { border-color: rgba(47, 107, 255, .45); background: rgba(47, 107, 255, .12); }
+    .it .tick { display: none; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1; background: #fff; padding: 14px 0 8px; font-size: 17px; font-weight: 700; }
+    .sheet-head button { border: 0; background: none; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--accent); cursor: pointer; }
+    .sheet-foot { display: block; position: sticky; bottom: 0; background: #fff; padding-top: 12px; }
+    .sheet-foot .btn { width: 100%; justify-content: center; height: 46px; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(20, 20, 50, .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+  }
+  .ferr { color: #b42318; font-size: var(--fs-xs); min-height: 16px; margin-top: var(--s2); }
+  .fsum { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line-soft); color: var(--muted); font-size: var(--fs-sm); }
+  .fsum b { color: var(--text); }
+
+  /* ---- summary tiles ---- */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+  .tiles .card { padding: var(--s4) var(--s5, 20px); margin: 0; }
+  .tiles .big { font-size: var(--fs-xl); margin-top: 2px; }
+  .tiles .big small { font-size: var(--fs-sm); }
+  .tsub { font-size: var(--fs-xs); color: var(--muted); margin-top: var(--s1); min-height: 16px; display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+
+  /* ---- table ---- */
+  .tscroll { overflow-x: auto; }
+  table.acts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .acts th, .acts td { padding: 10px var(--s3); text-align: left; white-space: nowrap; }
+  .acts td { border-top: 1px solid rgba(70, 85, 120, .24); } /* clear enough to read on the glass card */
+  .acts tbody tr:last-child td { border-bottom: 1px solid rgba(70, 85, 120, .24); }
+  .acts th { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-bottom: var(--s2); }
+  .acts .r { text-align: right; }
+  .acts tbody tr:hover td { background: rgba(47, 107, 255, .05); }
+  .th { border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; padding: 0; display: inline-flex; gap: 4px; align-items: center; border-radius: 4px; }
+  .th:hover { color: var(--text); }
+  .th .arr { width: 10px; color: var(--accent); }
+  .acts .nm b { font-weight: 600; } .acts .nm span { display: block; font-size: var(--fs-xs); color: var(--muted); }
+  .acts .mu { color: var(--muted); }
+  .pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s3); color: var(--muted); font-size: var(--fs-sm); }
+  .empty { text-align: center; padding: var(--s8) 0; color: var(--muted); }
+  .empty b { display: block; color: var(--text); font-size: var(--fs-md); margin-bottom: var(--s1); }
+  .empty .btn { margin-top: var(--s3); }
+
+  @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); } .tiles .card { padding: var(--s3); }
+    .page-title h1 { font-size: var(--fs-xl); }
+    .acts .hide-s { display: none; }
+    .acts th, .acts td { padding: 10px 5px; }
+    .acts .nm { white-space: normal; } #list { padding: var(--s2); } .acts .th { font-size: 11px; } .acts .yr { display: block; font-size: var(--fs-xs); color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main class="main"><div class="wrap">
+  <div class="page-title"><h1>Activities</h1></div>
+
+  <section class="card filters" aria-label="Filters">
+    <div class="srow"><div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+      <input id="f-q" type="search" placeholder="Search activities by name" aria-label="Search activities by name">
+    </div>
+      <button type="button" class="fbtn" id="fbtn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>Filters<span class="badge2" id="fcount" hidden></span></button>
+    </div>
+    <div class="chips2" id="chips2"></div>
+    <div class="scrim" id="scrim"></div>
+    <div class="pills" id="pills">
+      <div class="sheet-head"><span>Filters</span><button type="button" id="sheet-reset">Reset</button></div>
+      <button type="button" class="pill" id="p-date" aria-haspopup="true" aria-expanded="false" aria-controls="pop-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg><span class="pv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+      <button type="button" class="pill" id="p-sport" aria-haspopup="true" aria-expanded="false" aria-controls="pop-sport"><span class="pv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+      <button type="button" class="pill" id="p-block" aria-haspopup="true" aria-expanded="false" aria-controls="pop-block"><span class="pv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+      <button type="button" class="pill" id="p-dist" aria-haspopup="true" aria-expanded="false" aria-controls="pop-dist"><span class="pv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+      <button type="button" class="pill" id="p-dur" aria-haspopup="true" aria-expanded="false" aria-controls="pop-dur"><span class="pv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+
+      <div class="pop" id="pop-date" role="group" aria-label="Date range" hidden>
+        <div id="pop-presets"></div>
+        <div class="two top"><div><label for="f-from">From</label><input id="f-from" type="date"></div><div><label for="f-to">To</label><input id="f-to" type="date"></div></div>
+      </div>
+      <div class="pop narrow" id="pop-sport" role="group" aria-label="Sport" hidden><div id="pop-sports"></div></div>
+      <div class="pop" id="pop-block" role="group" aria-label="Training block" hidden><div id="pop-blocks"></div></div>
+      <div class="pop narrow" id="pop-dist" role="group" aria-label="Distance" hidden>
+        <div class="two"><div><label for="f-dmin">Min miles</label><input id="f-dmin" type="number" min="0" step="1" placeholder="Any"></div><div><label for="f-dmax">Max miles</label><input id="f-dmax" type="number" min="0" step="1" placeholder="Any"></div></div>
+      </div>
+      <div class="pop narrow" id="pop-dur" role="group" aria-label="Duration" hidden><div id="pop-durs"></div></div>
+      <div class="sheet-foot"><button type="button" class="btn" id="sheet-done"></button></div>
+    </div>
+    <div class="ferr" id="ferr" role="alert"></div>
+    <div class="fsum"><span id="fsum"></span><button class="btn" id="reset">Reset filters</button></div>
+  </section>
+
+  <section class="tiles" id="tiles" aria-label="Totals for the selected activities"></section>
+
+  <section class="card results" aria-label="Activity list">
+    <div class="card-head" style="margin-bottom:12px"><div><div class="ct">All activities</div><div class="big" id="r-title"></div></div></div>
+    <div class="panel" id="list"></div>
+  </section>
+</div></main>
+
+<script src="shared/data.js"></script>
+<script src="shared/blocks.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  WO.shell('dashboard', 'activities.html');
+  const { ACTIVITIES, ORDER, SPORTS, TODAY, DATA_START, iso, parse, addDays, fmtDur, fmtMi, fmtFt, fmtShort, MONTHS } = WO;
+  const $ = id => document.getElementById(id);
+  const PAGE = 15;
+  const S = { preset: '3m', from: null, to: TODAY, block: '', sports: { bike: true, run: true, swim: true }, dmin: '', dmax: '', dur: 'any', q: '', sort: 'date', dir: -1, page: 0 };
+
+  // ---------- date range ----------
+  const PRESET_DAYS = { '4w': 28, '3m': 91, '6m': 182, '12m': 365 };
+  function applyPreset(p) {
+    S.preset = p; S.block = ''; S.to = TODAY;
+    S.from = p === 'all' ? DATA_START : addDays(TODAY, -(PRESET_DAYS[p] - 1));
+  }
+  applyPreset('3m');
+  const days = (a, b) => WO.daysBetween(a, b) + 1;
+
+  // ---------- filtering ----------
+  const yearLabel = d => `${fmtShort(d)}, ${d.getFullYear()}`;
+  function matches(a) {
+    if (!S.sports[a.sport]) return false;
+    if (S.dmin !== '' && a.km * WO.MI < +S.dmin) return false;
+    if (S.dmax !== '' && a.km * WO.MI > +S.dmax) return false;
+    if (S.dur !== 'any') { const [lo, hi] = S.dur.split('-').map(Number); if (a.min < lo || a.min >= hi) return false; }
+    if (S.q && !a.name.toLowerCase().includes(S.q.toLowerCase())) return false;
+    return true;
+  }
+  const inPeriod = (a, from, to) => a.date >= iso(from) && a.date <= iso(to);
+  const filtered = (from, to) => ACTIVITIES.filter(a => inPeriod(a, from, to) && matches(a));
+  const speedOf = a => a.km / a.min; // km per minute, higher is faster. Used for sorting across sports
+  const paceTxt = a => WO.paceOf(a);
+
+  // ---------- summary tiles ----------
+  function tiles(list) {
+    const t = WO.totals(list);
+    const wk = Math.max(1, days(S.from, S.to) / 7);
+    const split = key => ORDER.filter(sp => t.bySport[sp].count).map(sp => `${SPORTS[sp].label} ${key(t.bySport[sp], sp)}`).join(', ') || 'None';
+    const tile = (label, value, sub) => `<div class="card"><div class="ct">${label}</div><div class="big">${value}</div><div class="tsub">${sub}</div></div>`;
+    $('tiles').innerHTML =
+      tile('Activities', t.count, `<span>${split(s => s.count)}</span>`) +
+      tile('Distance', `${fmtMi(t.km)} <small>mi</small>`, `<span>${split((s, sp) => sp === 'swim' ? Math.round(s.km * WO.YD).toLocaleString('en-US') + ' yd' : Math.round(s.km * WO.MI) + ' mi')}</span>`) +
+      tile('Time', fmtDur(t.min), `<span>${fmtDur(t.min / wk)} per week</span>`) +
+      tile('Elevation gain', `${fmtFt(t.elev)} <small>ft</small>`, `<span>${t.count ? fmtFt(t.elev / t.count) + ' ft per activity' : 'No activities'}</span>`);
+  }
+
+  // ---------- table ----------
+  const COLS = [
+    ['date', 'Date', ''], ['name', 'Activity', ''], ['sport', 'Sport', 'hide-s'], ['km', 'Distance', 'r'], ['min', 'Time', 'r'], ['speed', 'Pace or speed', 'r hide-s'], ['hr', 'Avg HR', 'r hide-s'], ['elev', 'Climb', 'r hide-s'],
+  ];
+  const sortKey = { date: a => a.date + String(a.id).padStart(6, '0'), name: a => a.name.toLowerCase(), sport: a => a.sport, km: a => a.km, min: a => a.min, speed: speedOf, hr: a => a.hr, elev: a => a.elev };
+  function table(list) {
+    const key = sortKey[S.sort], rows = [...list].sort((a, b) => { const A = key(a), B = key(b); return (A < B ? -1 : A > B ? 1 : 0) * S.dir; });
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE)); S.page = Math.min(S.page, pages - 1);
+    $('r-title').innerHTML = `${rows.length} <small>${rows.length === 1 ? 'activity' : 'activities'}</small>`;
+    if (!rows.length) { $('list').innerHTML = `<div class="empty"><b>No activities match these filters</b>Try a longer date range, or turn some filters off.<br><button class="btn" id="empty-reset">Reset filters</button></div>`; $('empty-reset').onclick = reset; return; }
+    const slice = rows.slice(S.page * PAGE, S.page * PAGE + PAGE);
+    const head = COLS.map(([k, label, cls]) => `<th class="${cls}" scope="col" aria-sort="${S.sort === k ? (S.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button class="th" data-k="${k}">${label}<span class="arr" aria-hidden="true">${S.sort === k ? (S.dir > 0 ? '↑' : '↓') : ''}</span></button></th>`).join('');
+    const body = slice.map(a => `<tr><td>${fmtShort(parse(a.date))}<span class="yr">, ${a.date.slice(0, 4)}</span></td><td class="nm"><b>${WO.esc(a.name)}</b><span>${a.start}</span></td><td class="hide-s">${WO.tag(a.sport)}</td><td class="r">${WO.fmtDist(a)} ${WO.distUnit(a.sport)}</td><td class="r">${fmtDur(a.min)}</td><td class="r mu hide-s">${paceTxt(a)}</td><td class="r mu hide-s">${a.hr} bpm</td><td class="r mu hide-s">${fmtFt(a.elev)} ft</td></tr>`).join('');
+    const from = S.page * PAGE + 1, to = S.page * PAGE + slice.length;
+    $('list').innerHTML = `<div class="tscroll"><table class="acts"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+      <div class="pager"><span>Showing ${from} to ${to} of ${rows.length}</span><div class="datepill"><button id="pg-prev" aria-label="Previous page" ${S.page === 0 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span>Page ${S.page + 1} of ${pages}</span><button id="pg-next" aria-label="Next page" ${S.page >= pages - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div></div>`;
+    $('list').querySelectorAll('.th').forEach(b => b.onclick = () => { const k = b.dataset.k; if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = (k === 'name' || k === 'sport') ? 1 : -1; } S.page = 0; table(list); });
+    $('pg-prev').onclick = () => { S.page--; table(list); $('r-title').scrollIntoView({ block: 'nearest' }); };
+    $('pg-next').onclick = () => { S.page++; table(list); $('r-title').scrollIntoView({ block: 'nearest' }); };
+  }
+
+  // ---------- controls ----------
+  const PRESETS = [['4w', 'Last 4 weeks'], ['3m', 'Last 3 months'], ['6m', 'Last 6 months'], ['12m', 'Last 12 months'], ['all', 'All time']];
+  const DURS = [['any', 'Any length'], ['0-30', 'Under 30 min'], ['30-60', '30 to 60 min'], ['60-120', '1 to 2 hours'], ['120-9999', 'Over 2 hours']];
+  const TICK = '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>';
+  const item = (attr, inner) => `<button type="button" class="it" ${attr} aria-pressed="false"><span>${inner}</span>${TICK}</button>`;
+  $('pop-presets').innerHTML = PRESETS.map(([p, l]) => item(`data-p="${p}"`, l)).join('');
+  $('pop-sports').innerHTML = ORDER.map(sp => item(`data-sp="${sp}"`, `<i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}`)).join('');
+  $('pop-blocks').innerHTML = item('data-b=""', 'Any block') + WO.BLOCKS.map((b, i) => item(`data-b="${i}"`, `${WO.esc(b.name)}<small>${fmtShort(parse(b.from))} to ${fmtShort(parse(b.to))}</small>`)).join('');
+  $('pop-durs').innerHTML = DURS.map(([v, l]) => item(`data-d="${v}"`, l)).join('');
+
+  // The pill text says what is applied; a pill turns blue when it is changing the results.
+  function syncPills() {
+    const picked = ORDER.filter(sp => S.sports[sp]), set = (id, text, act) => { $(id).querySelector('.pv').textContent = text; $(id).classList.toggle('act', act); };
+    set('p-date', (PRESETS.find(([p]) => p === S.preset) || [])[1] || `${fmtShort(S.from)} to ${fmtShort(S.to)}`, S.preset !== '3m');
+    set('p-sport', picked.length === ORDER.length ? 'All sports' : picked.length ? picked.map(sp => SPORTS[sp].label).join(', ') : 'No sports', picked.length !== ORDER.length);
+    set('p-block', S.block === '' ? 'Any block' : WO.BLOCKS[S.block].name, S.block !== '');
+    const lo = S.dmin, hi = S.dmax;
+    set('p-dist', lo === '' && hi === '' ? 'Distance' : lo !== '' && hi !== '' ? `${lo} to ${hi} mi` : lo !== '' ? `${lo}+ mi` : `Up to ${hi} mi`, lo !== '' || hi !== '');
+    set('p-dur', S.dur === 'any' ? 'Duration' : DURS.find(([v]) => v === S.dur)[1], S.dur !== 'any');
+    // phone: applied filters as removable chips, and a count on the Filters button
+    const on = [['p-date', 'date'], ['p-sport', 'sport'], ['p-block', 'block'], ['p-dist', 'dist'], ['p-dur', 'dur']].filter(([id]) => $(id).classList.contains('act'));
+    $('chips2').innerHTML = on.map(([id, k]) => `<button type="button" class="xchip" data-k="${k}" aria-label="Remove filter: ${$(id).textContent}">${WO.esc($(id).textContent)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>`).join('');
+    $('fcount').hidden = !on.length; $('fcount').textContent = on.length;
+  }
+  function clearOne(k) {
+    if (k === 'date' || k === 'block') { applyPreset('3m'); S.block = ''; $('ferr').textContent = ''; }
+    if (k === 'sport') S.sports = { bike: true, run: true, swim: true };
+    if (k === 'dist') { S.dmin = ''; S.dmax = ''; }
+    if (k === 'dur') S.dur = 'any';
+    update();
+  }
+  $('chips2').onclick = e => { const c = e.target.closest('.xchip'); if (c) clearOne(c.dataset.k); };
+
+  // ----- phone bottom sheet (the pills become the sheet, see the CSS) -----
+  function sheet(open) {
+    const wasOpen = $('pills').classList.contains('sheet-open');
+    $('pills').classList.toggle('sheet-open', open); $('scrim').classList.toggle('on', open); $('fbtn').setAttribute('aria-expanded', open);
+    if (open) $('sheet-done').focus(); else if (wasOpen) $('fbtn').focus({ preventScroll: true });
+  }
+  // The glass card blurs its background, which makes "position: fixed" inside it relative to the card. So on a phone the sheet moves out to <body>.
+  const phoneQ = matchMedia('(max-width: 700px)'), home = $('chips2');
+  function placeSheet() {
+    closePop(); sheet(false);
+    if (phoneQ.matches) { document.body.append($('scrim'), $('pills')); } else { home.after($('scrim'), $('pills')); }
+  }
+  phoneQ.addEventListener('change', placeSheet);
+  $('fbtn').onclick = () => sheet(true);
+  $('sheet-done').onclick = $('scrim').onclick = () => sheet(false);
+  $('sheet-reset').onclick = reset;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('pills').classList.contains('sheet-open')) sheet(false); });
+  function syncControls() {
+    document.querySelectorAll('#pop-presets .it').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.preset));
+    document.querySelectorAll('#pop-sports .it').forEach(b => b.setAttribute('aria-pressed', S.sports[b.dataset.sp]));
+    document.querySelectorAll('#pop-blocks .it').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === S.block));
+    document.querySelectorAll('#pop-durs .it').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === S.dur));
+    $('f-from').setAttribute('aria-invalid', false); $('f-to').setAttribute('aria-invalid', false);
+    $('f-from').value = iso(S.from); $('f-to').value = iso(S.to);
+    $('f-from').min = $('f-to').min = iso(DATA_START); $('f-from').max = $('f-to').max = iso(TODAY);
+    $('f-dmin').value = S.dmin; $('f-dmax').value = S.dmax; $('f-q').value = S.q;
+  }
+  function render() {
+    syncPills();
+    const list = filtered(S.from, S.to);
+    const total = ACTIVITIES.filter(a => inPeriod(a, S.from, S.to)).length;
+    const blk = S.block !== '' ? `${WO.BLOCKS[S.block].name}, ` : '';
+    $('sheet-done').textContent = `Show ${list.length} activities`;
+    $('fsum').innerHTML = `<span>Showing <b>${list.length}</b> of ${total} activities, ${blk}${yearLabel(S.from)} to ${yearLabel(S.to)}</span>`;
+    tiles(list); table(list);
+  }
+  function update(resetPage = true) { if (resetPage) S.page = 0; syncControls(); render(); }
+  function reset() {
+    Object.assign(S, { block: '', sports: { bike: true, run: true, swim: true }, dmin: '', dmax: '', dur: 'any', q: '', sort: 'date', dir: -1, page: 0 });
+    applyPreset('3m'); $('ferr').textContent = ''; closePop(); update();
+  }
+
+  // ----- menus: one open at a time; closes on outside click or Escape -----
+  const MENUS = { date: ['p-date', 'pop-date'], sport: ['p-sport', 'pop-sport'], block: ['p-block', 'pop-block'], dist: ['p-dist', 'pop-dist'], dur: ['p-dur', 'pop-dur'] };
+  let openMenu = null;
+  function closePop(focusPill) {
+    if (!openMenu) return;
+    const [p, o] = MENUS[openMenu]; $(o).hidden = true; $(p).setAttribute('aria-expanded', false); if (focusPill) $(p).focus(); openMenu = null;
+  }
+  function openPop(k) {
+    closePop();
+    const [p, o] = MENUS[k], btn = $(p), pop = $(o);
+    pop.hidden = false; btn.setAttribute('aria-expanded', true); openMenu = k;
+    pop.style.left = Math.max(0, Math.min(btn.offsetLeft, $('pills').clientWidth - pop.offsetWidth)) + 'px'; // keep it inside the card on a phone
+    pop.style.top = (btn.offsetTop + btn.offsetHeight + 8) + 'px';
+  }
+  Object.keys(MENUS).forEach(k => $(MENUS[k][0]).onclick = () => openMenu === k ? closePop() : openPop(k));
+  document.addEventListener('click', e => { if (openMenu && !e.target.closest('#pills')) closePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openMenu) closePop(true); });
+
+  $('pop-presets').onclick = e => { const b = e.target.closest('.it'); if (!b) return; applyPreset(b.dataset.p); $('ferr').textContent = ''; update(); closePop(true); };
+  function dateChange() {
+    const f = $('f-from').value, t = $('f-to').value, bad = !f || !t || f > t;
+    $('f-from').setAttribute('aria-invalid', bad); $('f-to').setAttribute('aria-invalid', bad);
+    if (bad) { $('ferr').textContent = !f || !t ? 'Enter both dates.' : 'The start date must be on or before the end date.'; return; }
+    $('ferr').textContent = ''; S.from = parse(f); S.to = parse(t); S.preset = ''; S.block = ''; update();
+  }
+  $('f-from').onchange = $('f-to').onchange = dateChange;
+  // (a block that starts before the data does, like Tucson, is clamped to the first data day)
+  $('pop-blocks').onclick = e => { const b = e.target.closest('.it'); if (!b) return; const v = b.dataset.b;
+    if (v === '') { applyPreset('3m'); } else { const bl = WO.BLOCKS[+v]; S.from = parse(bl.from) < DATA_START ? DATA_START : parse(bl.from); S.to = parse(bl.to); S.preset = ''; S.block = v; }
+    $('ferr').textContent = ''; update(); closePop(true); };
+  $('pop-sports').onclick = e => { const b = e.target.closest('.it'); if (!b) return; S.sports[b.dataset.sp] = !S.sports[b.dataset.sp]; update(); }; // stays open so several can be toggled
+  $('pop-durs').onclick = e => { const b = e.target.closest('.it'); if (!b) return; S.dur = b.dataset.d; update(); closePop(true); };
+  const numInput = (id, key) => { $(id).oninput = () => { S[key] = $(id).value; S.page = 0; render(); }; };
+  numInput('f-dmin', 'dmin'); numInput('f-dmax', 'dmax'); numInput('f-q', 'q');
+  $('reset').onclick = reset;
+  WO.onResize(render);
+  placeSheet();
+  update();
+</script>
+</body>
+</html>

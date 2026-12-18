@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activities filter: ideas</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Ideas for the Activities page filter. Review tool only, not part of the app. Static mock-ups, nothing filters. */
+  body { display: block; padding: 28px 24px 70px; max-width: 1060px; margin: 0 auto; }
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 26px; }
+  .opt { margin-bottom: 44px; }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 12px; max-width: 760px; }
+  .state { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 14px 0 6px; }
+
+  /* shared bits */
+  .ico { width: 18px; height: 18px; flex: none; }
+  .lbl { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .seg2 { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .85); }
+  .seg2 b { font-weight: 500; font-size: 13px; padding: 7px 10px; border-radius: 99px; color: #5b6376; white-space: nowrap; }
+  .seg2 b.on { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(60, 50, 130, .15); }
+  .sp { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 99px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .9); color: var(--text); white-space: nowrap; }
+  .sp i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .sp.off { color: #7b8497; } .sp.off i { opacity: .35; }
+  .sp.on-run { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: #fff; }
+  .field { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 12px; background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .95); color: #7b8497; font-size: 14px; min-width: 0; }
+  .field.val { color: var(--text); }
+  .field .ico { color: #8a93a6; }
+  .fbtn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 12px; background: rgba(255, 255, 255, .8); border: 1px solid rgba(255, 255, 255, .95); font-weight: 600; font-size: 14px; color: var(--text); white-space: nowrap; box-shadow: 0 1px 4px rgba(60, 50, 130, .10); }
+  .badge2 { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+  .count { font-size: 13px; color: var(--muted); } .count b { color: var(--text); }
+  .reset { font-size: 13px; font-weight: 600; color: var(--accent); }
+  .pad { padding: 16px 18px; }
+  .divider { border-top: 1px solid rgba(120, 130, 160, .18); }
+
+  /* A: essentials in one row, the rest behind "More filters" */
+  .rowA { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+  .rowA .grow { flex: 1 1 120px; min-width: 120px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; margin-top: 14px; }
+  .extra { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding-top: 16px; margin-top: 14px; }
+  .extra .field { width: 100%; }
+
+  /* B: search + dropdown pills, with one popover open */
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; position: relative; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border-radius: 99px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .95); font-size: 13px; font-weight: 600; color: var(--text); }
+  .pill .ico { width: 15px; height: 15px; color: #8a93a6; }
+  .pill.act { background: rgba(47, 107, 255, .12); border-color: rgba(47, 107, 255, .45); color: #1d4ed8; }
+  .pill.act .ico { color: #1d4ed8; }
+  .pop { position: absolute; top: 44px; left: 0; width: 290px; z-index: 3; padding: 8px; border-radius: 18px; background: rgba(255, 255, 255, .92); border: 1px solid #fff; box-shadow: 0 16px 40px rgba(60, 50, 130, .22); }
+  .pop .it { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+  .pop .it.on { background: rgba(47, 107, 255, .1); color: #1d4ed8; font-weight: 600; }
+  .pop .cust { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 6px 4px; border-top: 1px solid rgba(120, 130, 160, .18); margin-top: 6px; }
+  .pop .cust .field { height: 36px; font-size: 13px; padding: 0 10px; }
+  .spacer { height: 300px; }
+  .pop .field { background: #f3f5fb; border-color: #e6e9f3; }
+
+  /* C: one summary line that opens into grouped sections */
+  .sum { display: flex; align-items: center; gap: 14px; }
+  .sum .txt { flex: 1; min-width: 0; font-size: 14px; }
+  .sum .txt b { font-weight: 600; } .sum .txt span { color: var(--muted); }
+  .sum .tag { display: inline-flex; align-items: center; gap: 6px; background: rgba(47, 107, 255, .1); color: #1d4ed8; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 3px 10px; margin-right: 6px; }
+  .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 22px; padding-top: 16px; margin-top: 14px; }
+  .cols h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 10px; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wrapchips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* phone frames */
+  .phones { display: flex; gap: 40px; flex-wrap: wrap; }
+  .fit { position: relative; width: calc(418px * .8); height: calc(872px * .8); }
+  .phone { position: absolute; top: 0; left: 0; width: 418px; height: 872px; transform: scale(.8); transform-origin: top left; border-radius: 62px; padding: 14px; background: #15171c; box-shadow: 0 0 0 2px #3a3d46, 0 0 0 5px #1b1d22, 0 30px 70px rgba(40, 40, 80, .35), inset 0 0 0 1.5px #4a4d57; }
+  .screen { position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden; background: #f1f3fb;
+    background-image: radial-gradient(60% 40% at 8% 4%, rgba(255, 160, 140, .8), transparent 70%), radial-gradient(55% 40% at 95% 3%, rgba(175, 145, 255, .75), transparent 70%), radial-gradient(60% 40% at 4% 98%, rgba(120, 180, 255, .8), transparent 70%), radial-gradient(55% 40% at 96% 96%, rgba(255, 200, 120, .7), transparent 70%); }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; background: #000; border-radius: 20px; z-index: 5; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 6px 34px 0 40px; font-size: 15px; font-weight: 600; color: #111; z-index: 4; }
+  .home { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 136px; height: 5px; border-radius: 3px; background: #111; z-index: 6; }
+  .ph { padding: 58px 16px 0; }
+  .ph h4 { font-size: 24px; font-weight: 600; margin-bottom: 12px; }
+  .ph .bar { display: flex; gap: 8px; }
+  .ph .bar .field { flex: 1; }
+  .ph .act { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .xchip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 6px 8px 6px 12px; border-radius: 99px; background: rgba(47, 107, 255, .12); color: #1d4ed8; }
+  .xchip .ico { width: 14px; height: 14px; }
+  .skel { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .skel .card { padding: 14px; } .skel small { color: var(--muted); font-size: 12px; } .skel b { display: block; font-size: 22px; font-weight: 600; }
+  .row3 { margin-top: 12px; padding: 12px 14px; display: flex; justify-content: space-between; font-size: 13px; }
+  .row3 span { color: var(--muted); }
+  .scrim { position: absolute; inset: 0; background: rgba(20, 24, 40, .28); z-index: 7; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; background: rgba(255, 255, 255, .93); backdrop-filter: blur(24px); border-radius: 28px 28px 0 0; padding: 8px 18px 34px; box-shadow: 0 -10px 40px rgba(40, 40, 80, .25); }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(120, 130, 160, .4); margin: 0 auto 14px; }
+  .sheet h5 { font-size: 18px; font-weight: 600; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet .sec { margin-bottom: 14px; }
+  .sheet .field { background: #f3f5fb; border-color: #e6e9f3; }
+  .sheet .seg2 { background: #f3f5fb; border-color: #e6e9f3; }
+  .sheet .sp { background: #f3f5fb; border-color: #e6e9f3; }
+  .sheet .btns { display: flex; gap: 10px; margin-top: 6px; }
+  .sheet .btns .fbtn { flex: 0 0 auto; justify-content: center; }
+  .sheet .btns .primary { flex: 1; background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+<h1>Activities filter: ideas</h1>
+<p class="lead">The current filter shows ten controls at once. These keep the two things you change most, the date range and the sport, and tuck the rest away. Static mock-ups, nothing filters.</p>
+
+<div id="out"></div>
+
+<script>
+const I = {
+  search: '<path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/>',
+  down: '<path d="M6 9l6 6l6 -6"/>',
+  up: '<path d="M6 15l6 -6l6 6"/>',
+  sliders: '<path d="M4 6h10"/><path d="M18 6h2"/><path d="M14 4v4"/><path d="M4 12h2"/><path d="M10 12h10"/><path d="M6 10v4"/><path d="M4 18h12"/><path d="M20 18h0"/><path d="M16 16v4"/>',
+  x: '<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
+  cal: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>',
+  check: '<path d="M5 12l5 5l10 -10"/>'
+};
+const ic = (n, c = 'ico') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const dateSeg = on => `<div class="seg2">${['4 weeks', '3 months', '6 months', '12 months', 'All time'].map(t => `<b${t === on ? ' class="on"' : ''}>${t}</b>`).join('')}</div>`;
+const sports = (offs = []) => [['Bike', 'var(--bike)'], ['Run', 'var(--run)'], ['Swim', 'var(--swim)']].map(([n, c]) => `<span class="sp${offs.includes(n) ? ' off' : ''}" style="--c:${c}"><i></i>${n}</span>`).join('');
+const fld = (txt, val, icon) => `<div class="field${val ? ' val' : ''}">${icon ? ic(icon) : ''}${txt}</div>`;
+const count = `<span class="count">Showing <b>76</b> of 76 activities, Sep 18 to Dec 17, 2026</span>`;
+
+// ---------- A ----------
+const A_closed = () => `<div class="card pad"><div class="rowA">${dateSeg('3 months')}<div class="rowA" style="gap:8px">${sports()}</div>
+    <div class="grow">${fld('Search by name', false, 'search')}</div><span class="fbtn">${ic('sliders')}More filters</span></div>
+  <div class="foot divider">${count}<span class="reset">Reset filters</span></div></div>`;
+const A_open = () => `<div class="card pad"><div class="rowA">${dateSeg('3 months')}<div class="rowA" style="gap:8px">${sports()}</div>
+    <div class="grow">${fld('Search by name', false, 'search')}</div><span class="fbtn">${ic('sliders')}More filters <span class="badge2">2</span></span></div>
+  <div class="extra divider">
+    <div><span class="lbl">Training block</span>${fld('Any block', true)}</div>
+    <div><span class="lbl">Distance (miles)</span><div class="two">${fld('Min', false)}${fld('Max', false)}</div></div>
+    <div><span class="lbl">Duration</span>${fld('Any length', true)}</div>
+    <div><span class="lbl">Custom dates</span><div class="two">${fld('09/18/26', true)}${fld('12/17/26', true)}</div></div></div>
+  <div class="foot divider">${count}<span class="reset">Reset filters</span></div></div>`;
+
+// ---------- B ----------
+const B = () => `<div class="card pad">${fld('Search activities by name', false, 'search')}
+  <div class="pills"><span class="pill act">${ic('cal')}Last 3 months${ic('down')}</span><span class="pill">All sports${ic('down')}</span><span class="pill">Any block${ic('down')}</span><span class="pill">Distance${ic('down')}</span><span class="pill">Duration${ic('down')}</span>
+    <div class="pop"><div class="it">Last 4 weeks</div><div class="it on">Last 3 months ${ic('check')}</div><div class="it">Last 6 months</div><div class="it">Last 12 months</div><div class="it">All time</div>
+      <div class="cust">${fld('09/18/26', true)}${fld('12/17/26', true)}</div></div></div>
+  <div class="spacer"></div>
+  <div class="foot divider" style="margin-top:0">${count}<span class="reset">Reset filters</span></div></div>`;
+const B2 = () => `<div class="card pad">${fld('Search activities by name', false, 'search')}
+  <div class="pills"><span class="pill act">${ic('cal')}Last 3 months${ic('down')}</span><span class="pill act"><i style="width:8px;height:8px;border-radius:50%;background:var(--run);display:inline-block"></i>Run${ic('down')}</span><span class="pill">Any block${ic('down')}</span><span class="pill">Distance${ic('down')}</span><span class="pill">Duration${ic('down')}</span></div>
+  <div class="foot divider"><span class="count">Showing <b>31</b> of 76 activities, Sep 18 to Dec 17, 2026</span><span class="reset">Reset filters</span></div></div>`;
+
+// ---------- C ----------
+const C_closed = () => `<div class="card pad"><div class="sum"><div class="txt"><span class="tag">Last 3 months</span><span class="tag">All sports</span><span class="tag">Any block</span> <span style="margin-left:6px">76 activities</span></div>
+  <span class="fbtn">${ic('sliders')}Edit filters ${ic('down')}</span></div></div>`;
+const C_open = () => `<div class="card pad"><div class="sum"><div class="txt"><span class="tag">Last 3 months</span><span class="tag">All sports</span><span class="tag">Any block</span> <span style="margin-left:6px">76 activities</span></div>
+  <span class="fbtn">${ic('sliders')}Edit filters ${ic('up')}</span></div>
+  <div class="cols divider"><div><h3>When</h3><div class="stack">${dateSeg('3 months').replace('class="seg2"', 'class="seg2" style="flex-wrap:wrap;border-radius:18px"')}<div class="two">${fld('09/18/26', true)}${fld('12/17/26', true)}</div></div></div>
+    <div><h3>What</h3><div class="stack"><div class="wrapchips">${sports()}</div>${fld('Any block', true)}${fld('Search by name', false, 'search')}</div></div>
+    <div><h3>How much</h3><div class="stack"><div class="two">${fld('Min mi', false)}${fld('Max mi', false)}</div>${fld('Any length', true)}<span class="reset" style="margin-top:4px">Reset filters</span></div></div></div></div>`;
+
+// ---------- phone ----------
+const statusBar = `<div class="island"></div><div class="status"><span>9:41</span><span></span></div><div class="home"></div>`;
+const phoneBase = (active) => `<div class="ph"><h4>Activities</h4>
+  <div class="bar">${fld('Search', false, 'search')}<span class="fbtn">${ic('sliders')}Filters ${active ? '<span class="badge2">' + active + '</span>' : ''}</span></div>
+  <div class="act"><span class="xchip">Last 3 months ${ic('x')}</span>${active > 1 ? '<span class="xchip">Run ' + ic('x') + '</span>' : ''}</div>
+  <div class="skel"><div class="card"><small>Activities</small><b>${active > 1 ? 31 : 76}</b></div><div class="card"><small>Distance</small><b>${active > 1 ? '248 mi' : '1,104 mi'}</b></div></div>
+  <div class="card row3"><b>Recovery run</b><span>2.7 mi</span></div><div class="card row3"><b>Long ride</b><span>32.8 mi</span></div><div class="card row3"><b>Intervals</b><span>4.0 mi</span></div></div>`;
+const P_closed = () => `<div class="fit"><div class="phone"><div class="screen">${statusBar}${phoneBase(2)}</div></div></div>`;
+const P_open = () => `<div class="fit"><div class="phone"><div class="screen">${statusBar}${phoneBase(2)}<div class="scrim"></div>
+  <div class="sheet"><div class="grab"></div><h5>Filters<span class="reset">Reset</span></h5>
+    <div class="sec"><span class="lbl">Date range</span><div style="overflow:hidden">${dateSeg('3 months').replace('<div class="seg2">', '<div class="seg2" style="width:100%;justify-content:space-between">').replace('4 weeks', '4w').replace('3 months', '3m').replace('6 months', '6m').replace('12 months', '12m').replace('All time', 'All')}</div></div>
+    <div class="sec"><span class="lbl">Sport</span><div class="wrapchips">${sports(['Bike', 'Swim'])}</div></div>
+    <div class="sec"><span class="lbl">Training block</span>${fld('Any block', true)}</div>
+    <div class="sec two"><div><span class="lbl">Min miles</span>${fld('Any', false)}</div><div><span class="lbl">Max miles</span>${fld('Any', false)}</div></div>
+    <div class="sec"><span class="lbl">Duration</span>${fld('Any length', true)}</div>
+    <div class="btns"><span class="fbtn primary">Show 31 activities</span></div></div></div></div></div>`;
+
+const OPTS = [
+  ['A. Essentials in one row', 'Date range, sport and a name search sit on one line, which covers most uses. Everything else (training block, distance, duration, exact dates) is behind "More filters", with a number on the button when any are set. Closed first, then opened.',
+    `<div class="state">Closed (what you see by default)</div>${A_closed()}<div class="state">After tapping More filters</div>${A_open()}`],
+  ['B. Search with filter pills', 'A search box with a row of small pills underneath: Date, Sport, Block, Distance, Duration. Each opens a little menu. A pill turns blue when it is changing the results, so you can see at a glance what is filtered. The first state shows the date menu open, the second shows Run only.',
+    `<div class="state">Date menu open</div>${B()}<div class="state">With a sport chosen</div>${B2()}`],
+  ['C. One summary line', 'The filter shrinks to a single line that reads like a sentence, "Last 3 months, All sports, Any block, 76 activities", with an "Edit filters" button. Opening it shows the controls in three tidy groups: When, What, How much.',
+    `<div class="state">Closed</div>${C_closed()}<div class="state">Open</div>${C_open()}`],
+  ['On the phone (works with any of the above)', 'A search box and a "Filters" button with a count. What is applied shows as small removable chips underneath. Tapping Filters slides up a sheet with every control, and one button to show the results.',
+    `<div class="phones"><div><div class="state">Closed</div>${P_closed()}</div><div><div class="state">Sheet open</div>${P_open()}</div></div>`]
+];
+document.getElementById('out').innerHTML = OPTS.map(([t, d, body]) => `<section class="opt"><h2>${t}</h2><p>${d}</p>${body}</section>`).join('');
+</script>
+</body>
+</html>
