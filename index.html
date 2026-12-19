@@ -183,12 +183,11 @@
   </div>
 
   <div class="group">
-    <h2>This year</h2>
+    <div class="group-head"><h2 id="ytd-h">This year</h2><div class="seg" id="ytd-period" role="group" aria-label="Period"></div></div>
     <section class="grid-12" style="margin-top:0">
     <div class="card c8" id="ytd-card">
       <div class="card-head" style="margin-bottom:0">
         <div><div class="ct" id="ytd-ct"></div><div class="big" id="ytd-big"></div></div>
-        <div class="datepill"><button id="y-prev" aria-label="Previous year"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span id="y-label"></span><button id="y-next" aria-label="Next year"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
       </div>
       <div class="ytd-sub" id="ytd-sub"></div>
       <div class="seg ytd-seg" id="ytd-view" role="group" aria-label="Year view"><button data-v="months" aria-pressed="true">Months</button><button data-v="hl" aria-pressed="false">Highlights</button></div>
@@ -358,15 +357,26 @@
   document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.m; volume(); });
 
   // ----- year so far: Months (stacked bars by sport) or Highlights (biggest efforts and races); hours are the headline -----
-  const thisYear = TODAY.getFullYear(); let year = thisYear, yView = 'months';
+  const thisYear = TODAY.getFullYear(); let per = 'ytd', yView = 'months', win;
   const num = n => Math.round(n).toLocaleString('en-US');
   const hms = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
+  // The period behind the whole "This year" section: year to date, the past 12 months (the same 365 days as the Active days grid) or a full past year
+  const pastYears = []; for (let y = thisYear - 1; new Date(y, 0, 1) >= WO.DATA_START; y--) pastYears.push(y);
+  function period() {
+    if (per === 'ytd') return { start: new Date(thisYear, 0, 1), end: TODAY, bEnd: new Date(thisYear, 11, 31), h: 'This year', ct: thisYear + ' so far', sub: thisYear + ' so far', name: thisYear, none: 'in ' + thisYear + ' yet' };
+    if (per === 'r12') { const start = addDays(TODAY, -364), dl = d => WO.fmtShort(d) + ', ' + d.getFullYear();
+      return { start, end: TODAY, bEnd: TODAY, h: 'Past 12 months', ct: dl(start) + ' to ' + dl(TODAY), sub: 'Past 12 months', name: 'the past 12 months', none: 'in the past 12 months' }; }
+    const y = +per; return { start: new Date(y, 0, 1), end: new Date(y, 11, 31), bEnd: new Date(y, 11, 31), h: String(y), ct: y + ' total', sub: String(y), name: y, none: 'in ' + y };
+  }
+  $('ytd-period').innerHTML = [['ytd', 'Year to date'], ['r12', 'Past 12 months']].concat(pastYears.map(y => [String(y), String(y)])).map(([k, l]) => '<button data-p="' + k + '">' + l + '</button>').join('');
+  $('ytd-period').onclick = e => { const b = e.target.closest('button'); if (b) { per = b.dataset.p; ytd(); } };
   function ytd() {
-    const start = new Date(year, 0, 1), end = year === thisYear ? TODAY : new Date(year, 11, 31), days = WO.daysBetween(start, end) + 1;
+    win = period();
+    const start = win.start, end = win.end, days = WO.daysBetween(start, end) + 1;
     const list = WO.inRange(start, end), y = WO.totals(list), dates = new Set(list.map(a => a.date));
-    $('ytd-ct').textContent = year === thisYear ? year + ' so far' : year + ' total';
-    $('y-label').textContent = year;
-    $('y-prev').disabled = year - 1 <= WO.DATA_START.getFullYear(); $('y-next').disabled = year === thisYear;
+    $('ytd-h').textContent = win.h;
+    $('ytd-ct').textContent = win.ct;
+    document.querySelectorAll('#ytd-period button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === per));
     $('ytd-big').innerHTML = num(y.min / 60) + ' <small>hours</small>';
     $('ytd-sub').innerHTML = '<span><b>' + y.count + '</b> activities on <b>' + dates.size + '</b> days</span>';
     document.querySelectorAll('#ytd-view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === yView));
@@ -376,7 +386,8 @@
 
   function ytdMonths(start, y, days, dates) {
     // drawn at the real pixel width (no scaling), tall enough that Months fills the card as Highlights does; redrawn on resize
-    const W = Math.max(240, $('ytd').clientWidth - 32), H = 236, months = WO.buckets('month', start, 12), ml = 6, mr = 6, mt = 20, mb = 22, slot = (W - ml - mr) / 12, bw = Math.min(24, Math.round(slot * .62));
+    const W = Math.max(240, $('ytd').clientWidth - 32), H = 236, nb = (win.bEnd.getFullYear() - start.getFullYear()) * 12 + win.bEnd.getMonth() - start.getMonth() + 1, months = WO.buckets('month', new Date(start.getFullYear(), start.getMonth(), 1), nb), ml = 6, mr = 6, mt = 20, mb = 22, slot = (W - ml - mr) / nb, bw = Math.min(24, Math.round(slot * .62));
+    months.forEach(m => { if (m.start < start || m.end > win.end) { const c = WO.totals(WO.inRange(m.start < start ? start : m.start, m.end > win.end ? win.end : m.end)); m.t = c; m.bySport = c.bySport; m.partial = m.partial || m.start < start; } }); // a window that starts mid-month only counts its own days
     const mx = Math.max(1, ...months.map(m => m.t.min)), best = y.min ? months.reduce((a, m) => m.t.min > a.t.min ? m : a, months[0]) : null, yy = v => mt + (1 - v / mx) * (H - mt - mb);
     let bars = '';
     months.forEach((m, i) => {
@@ -391,14 +402,14 @@
     let run = 0, streak = 0;
     for (let d = new Date(start), n = 0; n < days; d = addDays(d, 1), n++) { if (dates.has(iso(d))) streak = Math.max(streak, ++run); else run = 0; }
     const avg = y.min / 60 / (days / (365 / 12));
-    return '<div class="ytd-note">' + (best ? 'Best month <b>' + WO.MONTHS[best.start.getMonth()] + '</b>, ' + fmtDur(best.t.min) + '. Average <b>' + num(avg) + ' h</b> a month' : 'No activities in ' + year + ' yet') + '</div>' +
-      '<svg class="ymonths" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Training hours per month in ' + year + '">' + bars + '</svg>' +
+    return '<div class="ytd-note">' + (best ? 'Best month <b>' + WO.MONTHS[best.start.getMonth()] + '</b>, ' + fmtDur(best.t.min) + '. Average <b>' + num(avg) + ' h</b> a month' : 'No activities ' + win.none) + '</div>' +
+      '<svg class="ymonths" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Training hours per month, ' + (typeof win.name === 'number' ? 'in ' : '') + win.name + '">' + bars + '</svg>' +
       '<div class="ytd-keys">' + ORDER.map(sp => '<span><i style="background:var(--' + sp + ')"></i>' + SPORTS[sp].label + ' <b>' + num(y.bySport[sp].min / 60) + ' h</b></span>').join('') + '</div>' +
       '<div class="ytd-tiles"><div><span>Active days</span><b>' + dates.size + '</b></div><div><span>Longest streak</span><b>' + streak + ' days</b></div><div><span>Per week</span><b>' + fmtDur(y.min / (days / 7)) + '</b></div></div>';
   }
 
   function ytdHighlights(list, start) {
-    if (!list.length) return '<p class="muted">No activities in ' + year + ' yet.</p>';
+    if (!list.length) return '<p class="muted">No activities ' + win.none + '.</p>';
     const row = (k, v, d, tip) => '<div class="hl"' + (tip ? ' title="' + WO.esc(tip) + '"' : '') + '><span class="k">' + WO.esc(k) + '</span><span class="v">' + v + '</span><span class="d">' + d + '</span></div>';
     const longest = sp => list.filter(a => a.sport === sp).reduce((m, a) => a.km > m.km ? a : m, { km: 0 });
     const weeks = {}; list.forEach(a => { const k = iso(WO.weekStart(WO.parse(a.date))); weeks[k] = (weeks[k] || 0) + a.min; });
@@ -407,21 +418,19 @@
     [['bike', 'Longest ride'], ['run', 'Longest run'], ['swim', 'Longest swim']].forEach(([sp, label]) => { const a = longest(sp);
       if (a.km) h += row(label, WO.fmtDistU(a.km, sp), WO.fmtShort(WO.parse(a.date)), a.name); });
     const races = [];
-    (WO.RECORDS || []).filter(r => r.results).forEach(r => r.results.filter(x => x.date.startsWith(String(year))).forEach(x => races.push({ r, x, pb: (r.history || []).some(p => p.date === x.date && p.value === x.value) })));
+    (WO.RECORDS || []).filter(r => r.results).forEach(r => r.results.filter(x => x.date >= iso(win.start) && x.date <= iso(win.end)).forEach(x => races.push({ r, x, pb: (r.history || []).some(p => p.date === x.date && p.value === x.value) })));
     races.sort((a, b) => a.x.date < b.x.date ? -1 : 1);
     if (races.length) h += '<div class="hl-sec">Races</div>' + races.map(({ r, x, pb }) => row(x.event, hms(x.value) + (pb ? '<span class="pb">PB</span>' : ''), WO.fmtShort(WO.parse(x.date)), r.label + (x.place ? ', ' + x.place : ''))).join('');
     return h;
   }
-  $('y-prev').onclick = () => { year--; ytd(); };
-  $('y-next').onclick = () => { year++; ytd(); };
   $('ytd-view').onclick = e => { const b = e.target.closest('button'); if (b) { yView = b.dataset.v; ytd(); } };
   ytd();
 
-  // ----- By sport, past 12 months: hours, distance and sessions per sport, with each sport's share of time -----
+  // ----- By sport, for the period picked in the This year section: hours, distance and sessions per sport, with each sport's share of time -----
   function sportCard() {
-    const T = WO.totals(WO.inRange(new Date(year, 0, 1), year === thisYear ? TODAY : new Date(year, 11, 31))), all = T.min || 1, n = x => Math.round(x).toLocaleString('en-US');
+    const T = WO.totals(WO.inRange(win.start, win.end)), all = T.min || 1, n = x => Math.round(x).toLocaleString('en-US');
     const dist = (sp, km) => sp === 'swim' ? n(km * WO.YD) + ' yd' : n(km * WO.MI) + ' mi';
-    $('sport-card').innerHTML = '<div class="ct">By sport</div><div class="bs-sub">' + (year === thisYear ? year + ' so far' : year) + '</div><div class="bs-list">' + ORDER.map(sp => { const s = T.bySport[sp], share = Math.round(s.min / all * 100);
+    $('sport-card').innerHTML = '<div class="ct">By sport</div><div class="bs-sub">' + win.sub + '</div><div class="bs-list">' + ORDER.map(sp => { const s = T.bySport[sp], share = Math.round(s.min / all * 100);
       return '<div class="bs-row"><div class="bs-top"><span class="badge" style="background:var(--' + sp + ')">' + WO.icon(sp, 18) + '</span><span class="nm">' + SPORTS[sp].label + '</span><b>' + n(s.min / 60) + '<small>h</small></b></div>' +
         '<div class="bs-bar" role="img" aria-label="' + share + '% of your time"><i style="width:' + (s.min / all * 100) + '%;background:var(--' + sp + ')"></i></div>' +
         '<div class="bs-meta"><span>' + dist(sp, s.km) + ' · ' + s.count + ' sessions</span><span>' + share + '% of time</span></div></div>'; }).join('') +
