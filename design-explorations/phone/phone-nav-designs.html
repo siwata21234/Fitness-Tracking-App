@@ -76,34 +76,34 @@ function inject(frame, id) {
 
   if (id === 1) {
     html = `<nav class="mnav">
-      <a href="index.html"${on('overview')}>${ic('dashboard')}Overview</a>
-      <a href="activities.html"${on('activities')}>${ic('activity')}Activities</a>
-      <a href="records.html"${on('bests')}>${ic('trophy')}Bests</a>
-      <a href="plan.html"${on('plan')}>${ic('calendar')}Plan</a>
-      <a href="settings.html"${on('settings')}>${ic('settings')}Settings</a></nav>`;
+      <a href="../../index.html"${on('overview')}>${ic('dashboard')}Overview</a>
+      <a href="../../activities.html"${on('activities')}>${ic('activity')}Activities</a>
+      <a href="../../records.html"${on('bests')}>${ic('trophy')}Bests</a>
+      <a href="../../plan.html"${on('plan')}>${ic('calendar')}Plan</a>
+      <a href="../../settings.html"${on('settings')}>${ic('settings')}Settings</a></nav>`;
   }
   if (id === 2) {
     css += TOP;
     const dash = ['overview', 'activities', 'bests'].includes(page);
     html = `<nav class="mnav two">
-      <a href="index.html"${dash ? ' class="on"' : ''}>${ic('dashboard')}Dashboard</a>
-      <a href="plan.html"${on('plan')}>${ic('calendar')}Plan</a></nav>`;
+      <a href="../../index.html"${dash ? ' class="on"' : ''}>${ic('dashboard')}Dashboard</a>
+      <a href="../../plan.html"${on('plan')}>${ic('calendar')}Plan</a></nav>`;
     const top = `<div class="topbar">${dash
-      ? `<div class="seg3"><a href="index.html"${on('overview')}>Overview</a><a href="activities.html"${on('activities')}>Activities</a><a href="records.html"${on('bests')}>Personal bests</a></div>`
-      : `<div class="ptitle">${page === 'plan' ? 'Plan' : 'Settings'}</div>`}<a class="ava${page === 'settings' ? ' on' : ''}" href="settings.html" aria-label="Settings">S</a></div>`;
+      ? `<div class="seg3"><a href="../../index.html"${on('overview')}>Overview</a><a href="../../activities.html"${on('activities')}>Activities</a><a href="../../records.html"${on('bests')}>Personal bests</a></div>`
+      : `<div class="ptitle">${page === 'plan' ? 'Plan' : 'Settings'}</div>`}<a class="ava${page === 'settings' ? ' on' : ''}" href="../../settings.html" aria-label="Settings">S</a></div>`;
     d.querySelector('.wrap').insertAdjacentHTML('afterbegin', top);
   }
   if (id === 3) {
     css += SHEET;
     const inMore = page === 'bests' || page === 'settings';
     html = `<nav class="mnav">
-      <a href="index.html"${on('overview')}>${ic('dashboard')}Overview</a>
-      <a href="activities.html"${on('activities')}>${ic('activity')}Activities</a>
-      <a href="plan.html"${on('plan')}>${ic('calendar')}Plan</a>
+      <a href="../../index.html"${on('overview')}>${ic('dashboard')}Overview</a>
+      <a href="../../activities.html"${on('activities')}>${ic('activity')}Activities</a>
+      <a href="../../plan.html"${on('plan')}>${ic('calendar')}Plan</a>
       <a href="#" id="more"${inMore || sheetOpen ? ' class="on"' : ''}>${svgDots}More</a></nav>
       <div class="sheet" id="sheet"${sheetOpen ? '' : ' hidden'}>
-        <a href="records.html"${on('bests')}>${ic('trophy')}Personal bests<span class="chev">${ic('right', 18)}</span></a>
-        <a href="settings.html"${on('settings')}>${ic('settings')}Settings<span class="chev">${ic('right', 18)}</span></a></div>`;
+        <a href="../../records.html"${on('bests')}>${ic('trophy')}Personal bests<span class="chev">${ic('right', 18)}</span></a>
+        <a href="../../settings.html"${on('settings')}>${ic('settings')}Settings<span class="chev">${ic('right', 18)}</span></a></div>`;
   }
 
   const s = d.createElement('style'); s.textContent = css; d.head.appendChild(s);
@@ -119,7 +119,7 @@ function inject(frame, id) {
 document.getElementById('row').innerHTML = OPTS.map(o => `<section class="opt"><h2>${o.title}</h2><p>${o.text}</p>
   <div class="fit"><div class="phone"><div class="screen"><div class="island"></div>
     <div class="status" aria-hidden="true"><span>9:41</span><span></span></div>
-    <iframe id="f${o.id}" title="${o.title}" src="index.html"></iframe><div class="home"></div></div></div></div></section>`).join('');
+    <iframe id="f${o.id}" title="${o.title}" src="../../index.html"></iframe><div class="home"></div></div></div></div></section>`).join('');
 
 OPTS.forEach(o => { const f = document.getElementById('f' + o.id); f.addEventListener('load', () => { try { inject(f, o.id); } catch (e) { console.error(e); } }); });
 </script>

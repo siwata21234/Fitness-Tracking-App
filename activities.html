@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitness tracker: Activities</title>
 <meta name="claude:search" content="Activities drill-down page for a bike, run and swim fitness tracker. Filter past workouts by date range, training block, sport, distance, duration and name, then see summary totals and a sortable table of every activity. Sample data only.">
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
 <style>
   .page-title { display: block; margin-bottom: var(--s4); }
   .page-title p { color: var(--muted); margin-top: var(--s1); }
@@ -155,10 +155,10 @@
   </section>
 </div></main>
 
-<script src="shared/data.js"></script>
-<script src="shared/blocks.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
+<script src="data/data.js"></script>
+<script src="data/blocks.js"></script>
+<script src="js/core/charts.js"></script>
+<script src="js/core/shell.js"></script>
 <script>
   WO.shell('dashboard', 'activities.html');
   const { ACTIVITIES, ORDER, SPORTS, TODAY, DATA_START, iso, parse, addDays, fmtDur, fmtMi, fmtFt, fmtShort, MONTHS } = WO;

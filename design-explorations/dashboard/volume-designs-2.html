@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training volume: more design ideas</title>
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/app.css">
 <style>
   /* Second round of ideas for the Dashboard "Training volume" chart (round one is volume-designs.html).
      Review tool only, not part of the app. All six use the same sample data: the last 4 weeks, split by sport. */
@@ -92,10 +92,10 @@
 
 <div class="grid2" id="all"></div>
 
-<script src="shared/data.js"></script>
-<script src="shared/plan.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
+<script src="../../data/data.js"></script>
+<script src="../../data/plan.js"></script>
+<script src="../../js/core/charts.js"></script>
+<script src="../../js/core/shell.js"></script>
 <script>
   const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
   const $ = id => document.getElementById(id);

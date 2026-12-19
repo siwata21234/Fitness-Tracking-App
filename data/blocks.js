@@ -1,4 +1,4 @@
-// Training blocks for the Activities page filter: the 18 weeks before each marathon in shared/records.js.
+// Training blocks for the Activities page filter: the 18 weeks before each marathon in data/records.js.
 // Each block runs from 126 days (18 weeks) before race day up to and including race day.
 // Placeholders for dates only: later these can come from the COROS training calendar.
 (function () {

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitness tracker: Workout library</title>
 <meta name="claude:search" content="Workout library page for a bike, run and swim fitness tracker: ready-made sessions such as easy runs, tempo rides, intervals and endurance swims. Filter by sport or search, open one to see its steps, effort and zones, and add it to the training plan on a chosen day. Sample data only.">
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
 <style>
   .eyebrow { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
   .page-title { display: block; margin-bottom: var(--s4); }
@@ -87,12 +87,12 @@
 
 <dialog id="dlg" aria-labelledby="dlg-h"><div id="dlg-body"></div></dialog>
 
-<script src="shared/data.js"></script>
-<script src="shared/plan.js"></script>
-<script src="shared/workouts.js"></script>
-<script src="shared/library.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
+<script src="data/data.js"></script>
+<script src="data/plan.js"></script>
+<script src="js/features/workouts.js"></script>
+<script src="data/library.js"></script>
+<script src="js/core/charts.js"></script>
+<script src="js/core/shell.js"></script>
 <script>
   WO.shell('plan', 'library.html');
   const { SPORTS, ORDER, TODAY, esc, fmtDur, addDays, iso, parse } = WO;

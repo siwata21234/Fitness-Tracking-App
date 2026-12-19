@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "mockups", "runtimeExecutable": "node", "runtimeArgs": ["serve.js"], "port": 8765 }
+    { "name": "mockups", "runtimeExecutable": "node", "runtimeArgs": ["tools/serve.js"], "port": 8765 }
   ]
 }

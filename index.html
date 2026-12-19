@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitness tracker: Dashboard</title>
 <meta name="claude:search" content="Light health-app style fitness dashboard for bike, run and swim with an active-days calendar, weekly hours, training volume charts and a list of upcoming sessions. Sample data only. Resembles a wearable companion app.">
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
-<link rel="stylesheet" href="shared/heatmap.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/heatmap.css">
 <style>
   .group-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin: 0 var(--s2) var(--s3); }
   .group-head h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
@@ -204,12 +204,12 @@
 
 </div></main>
 
-<script src="shared/data.js"></script>
-<script src="shared/records.js"></script>
-<script src="shared/plan.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
-<script src="shared/heatmap.js"></script>
+<script src="data/data.js"></script>
+<script src="data/records.js"></script>
+<script src="data/plan.js"></script>
+<script src="js/core/charts.js"></script>
+<script src="js/core/shell.js"></script>
+<script src="js/core/heatmap.js"></script>
 <script>
   WO.shell('dashboard');
   const { SPORTS, ORDER, TODAY, fmtDur, fmtMi, addDays, iso } = WO;
@@ -217,7 +217,7 @@
   let view = 'sport', metric = 'hrs', wOff = 0;
 
   $('date').textContent = `${WO.WEEKDAYS[(TODAY.getDay() + 6) % 7]}, ${WO.fmtShort(TODAY)}`;
-  // Races come from WO.RACES in shared/plan.js (placeholders until COROS is connected).
+  // Races come from WO.RACES in data/plan.js (placeholders until COROS is connected).
   const upcoming = WO.RACES.filter(r => WO.parse(r.date) >= TODAY);
   $('races').classList.toggle('many', upcoming.length > 3);
   const race = upcoming[0], toRace = WO.daysBetween(TODAY, WO.parse(race.date));

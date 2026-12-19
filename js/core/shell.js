@@ -44,7 +44,7 @@
         <div class="who"><div class="avatar">S</div><div><b>Sean Iwata</b></div></div>
         <div class="items">${items}</div>
         <div class="items foot"><a class="${here === 'settings.html' ? 'on' : ''}" href="settings.html" ${here === 'settings.html' ? 'aria-current="page"' : ''}>${WO.icon('settings')}Settings</a></div>
-        <div class="sync"><i></i>No data source connected yet.</div>
+        <div class="sync${WO.ACTIVITIES.length ? ' live' : ''}"><i></i>${WO.ACTIVITIES.length ? 'COROS synced 8 min ago. Sample data.' : 'No data source connected yet.'}</div>
       </div></nav>
       <nav class="tabbar" aria-label="Main (phone)"><div class="tabbar-in">${TABS.map(([ic, label, href, full]) => `<a href="${href}" ${full ? `aria-label="${full}"` : ''} ${href === here || (mode === 'plan' && href === 'plan.html') ? 'class="on"' + (href === here ? ' aria-current="page"' : '') : ''}>${WO.icon(ic, 22)}${label}</a>`).join('')}</div></nav>`);
   };

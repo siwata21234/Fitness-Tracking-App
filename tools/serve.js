@@ -1,7 +1,9 @@
-// Tiny local web server so the mockups load their shared files. Run: node serve.js
+// Tiny local web server so the pages load their shared files. Run: node tools/serve.js (or npm start)
+// Sample data: if data/sample/<file> exists it is served in place of data/<file>, so locally you see sample activities while the
+// committed data files stay empty. Set NO_SAMPLE=1 to see exactly what the artifact and GitHub copy show.
 // It also saves Zwift workout files into the folder chosen in Settings (/api/zwift/...), because a web page cannot write to a folder itself.
 const http = require('http'), fs = require('fs'), path = require('path');
-const PORT = +process.env.PORT || 8765;
+const PORT = +process.env.PORT || 8765, ROOT = path.join(__dirname, '..'), SAMPLE = !process.env.NO_SAMPLE;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
 // The save endpoint writes files on this computer, so it is strict: only requests from this server's own pages
@@ -30,11 +32,14 @@ function api(req, res) {
 
 http.createServer((req, res) => {
   if (req.url.startsWith('/api/')) return api(req, res);
-  const file = path.join(__dirname, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  if (!file.startsWith(__dirname)) { res.writeHead(403); return res.end(); }
+  const url = decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html');
+  let file = path.join(ROOT, url);
+  if (!file.startsWith(ROOT) || /^\/\./.test(url)) { res.writeHead(403); return res.end(); }
+  const sample = path.join(ROOT, 'data', 'sample', path.basename(url));
+  if (SAMPLE && path.dirname(file) === path.join(ROOT, 'data') && fs.existsSync(sample)) file = sample;
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
     res.end(data);
   });
-}).listen(PORT, '127.0.0.1', () => console.log('http://127.0.0.1:' + PORT));
+}).listen(PORT, '127.0.0.1', () => console.log('http://127.0.0.1:' + PORT + (SAMPLE ? ' (sample data from data/sample if present)' : ' (NO_SAMPLE: committed data only)')));

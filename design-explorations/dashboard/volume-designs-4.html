@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training volume: showing each dot's value</title>
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/app.css">
 <style>
   /* Fourth round for the Dashboard "Training volume" card, "By sport" view only (review tool, not part of the app).
      The always-on number above every dot is noisy, so these are six other ways to show a dot's value. */
@@ -69,10 +69,10 @@
 
 <div class="grid2" id="all"></div>
 
-<script src="shared/data.js"></script>
-<script src="shared/plan.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
+<script src="../../data/data.js"></script>
+<script src="../../data/plan.js"></script>
+<script src="../../js/core/charts.js"></script>
+<script src="../../js/core/shell.js"></script>
 <script>
   const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
   const $ = id => document.getElementById(id);

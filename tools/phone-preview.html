@@ -47,7 +47,7 @@
               <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x=".5" y=".5" width="22" height="11" rx="3.5" stroke="#111" opacity=".5"/><rect x="2" y="2" width="19" height="8" rx="2" fill="#111"/><rect x="24" y="4" width="2" height="4" rx="1" fill="#111" opacity=".5"/></svg>
             </span>
           </div>
-          <iframe id="app" title="Fitness tracker on a phone" src="index.html"></iframe>
+          <iframe id="app" title="Fitness tracker on a phone" src="../index.html"></iframe>
           <div class="home"></div>
         </div>
       </div>
@@ -61,7 +61,7 @@
   const hereOf = () => { try { return frame.contentWindow.location.pathname.split('/').pop() || 'index.html'; } catch (e) { return ''; } };
 
   bar.innerHTML = PAGES.map(([label, href]) => `<button data-href="${href}" aria-pressed="false">${label}</button>`).join('');
-  bar.onclick = e => { const b = e.target.closest('button'); if (b) frame.src = b.dataset.href; };
+  bar.onclick = e => { const b = e.target.closest('button'); if (b) frame.src = '../' + b.dataset.href; // the app pages are one folder up };
 
   // Stand in for the iPhone safe areas: room under the status bar / island, and above the home bar for the tab bar.
   frame.addEventListener('load', () => {

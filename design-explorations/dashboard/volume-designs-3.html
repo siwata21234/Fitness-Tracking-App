@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training volume: lines by sport plus combined</title>
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/app.css">
 <style>
   /* Third round for the Dashboard "Training volume" chart. Review tool only, not part of the app.
      Takes option A (small multiples) as line charts and option C (horizontal weeks), and tries three ways to offer both. */
@@ -77,10 +77,10 @@
 
 <div id="all"></div>
 
-<script src="shared/data.js"></script>
-<script src="shared/plan.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
+<script src="../../data/data.js"></script>
+<script src="../../data/plan.js"></script>
+<script src="../../js/core/charts.js"></script>
+<script src="../../js/core/shell.js"></script>
 <script>
   const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
   const $ = id => document.getElementById(id);

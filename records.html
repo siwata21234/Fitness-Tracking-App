@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitness tracker: Personal bests</title>
 <meta name="claude:search" content="Personal bests page for a bike, run and swim fitness tracker: race personal bests by distance, plus sport records from any workout such as furthest, fastest, most climbing and bike power. Each record shows the event and date, how much it improved over time, and a full history. Sample data only.">
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
 <style>
   .page-title { display: block; margin-bottom: var(--s4); }
 
@@ -113,11 +113,11 @@
   <div id="content"></div>
 </div></main>
 
-<script src="shared/data.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/plan.js"></script>
-<script src="shared/records.js"></script>
-<script src="shared/shell.js"></script>
+<script src="data/data.js"></script>
+<script src="js/core/charts.js"></script>
+<script src="data/plan.js"></script>
+<script src="data/records.js"></script>
+<script src="js/core/shell.js"></script>
 <script>
   WO.shell('dashboard', 'records.html');
   const { RECORDS, SPORTS, TODAY, parse, addDays, iso, fmtShort, esc } = WO;

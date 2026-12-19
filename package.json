@@ -1,0 +1,8 @@
+{
+  "name": "fitness-tracker-app",
+  "private": true,
+  "description": "Fitness tracker mock-up (bike, run, swim). Plain HTML, CSS and JS, no build step.",
+  "scripts": {
+    "start": "node tools/serve.js"
+  }
+}

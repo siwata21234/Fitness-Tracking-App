@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design B: Calendar</title>
-<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="../../css/base.css">
 <style>
   body { display: flex; min-height: 100vh; }
   aside { width: 176px; background: #fff; border-right: 1px solid var(--line); padding: var(--s6) var(--s3); flex: none; }
@@ -85,8 +85,8 @@
   </div>
 </main>
 
-<script src="shared/data.js"></script>
-<script src="shared/charts.js"></script>
+<script src="../../data/data.js"></script>
+<script src="../../js/core/charts.js"></script>
 <script>
   const { SPORTS, ORDER, TODAY, fmtKm, fmtDur, iso, addDays, weekStart } = WO;
   const $ = id => document.getElementById(id);

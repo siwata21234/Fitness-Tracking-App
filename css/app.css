@@ -31,6 +31,7 @@ body { display: flex; min-height: 100vh; background: var(--page); color: var(--t
 .nav svg { flex: none; }
 .sync { margin-top: auto; font-size: var(--fs-xs); color: var(--muted); padding: var(--s2) var(--s3); line-height: 1.4; }
 .sync i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #9aa3b2; margin-right: 6px; } /* grey: nothing connected */
+.sync.live i { background: #22c55e; }
 
 /* ---- main area ---- */
 .main { flex: 1; min-width: 0; padding: var(--s4) var(--s6) var(--s8) var(--s2); }
@@ -72,7 +73,7 @@ body { display: flex; min-height: 100vh; background: var(--page); color: var(--t
 @media (max-width: 1100px) { .c3, .c4, .c5, .c7, .c8 { grid-column: span 6; } .c12 { grid-column: span 12; } }
 @media (max-width: 900px) {
   body { flex-direction: column; }
-  /* phone: the sidebar goes away and a floating glass tab bar (see .tabbar, built in shared/shell.js) takes over.
+  /* phone: the sidebar goes away and a floating glass tab bar (see .tabbar, built in js/core/shell.js) takes over.
      Selectors start with .tabbar so they beat the glass rules further down this file. */
   .nav { display: none; }
   .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 0 12px calc(var(--s3) + env(safe-area-inset-bottom)); pointer-events: none; } /* the gaps beside the bar do not block taps */
@@ -98,9 +99,9 @@ body { display: flex; min-height: 100vh; background: var(--page); color: var(--t
     radial-gradient(60% 55% at 4% 95%, rgba(120, 180, 255, .8), transparent 70%),
     radial-gradient(55% 50% at 96% 92%, rgba(255, 200, 120, .7), transparent 70%),
     radial-gradient(40% 40% at 50% 50%, rgba(150, 225, 220, .45), transparent 75%);
-  --bg-mountains: url('bg-mountains.svg'); /* relative to this css file */
+  --bg-mountains: url('../assets/backgrounds/bg-mountains.svg'); /* relative to this css file (css/) */
   /* the white veil keeps text on the glass cards readable over the photo's dark rock */
-  --bg-photo: linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, .34)), url('bg-photo.webp');
+  --bg-photo: linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, .34)), url('../assets/backgrounds/bg-photo.webp');
   --page-bg: var(--bg-photo);
   --bg-blur: 7px; /* softens the background so it does not compete with the text; 0 turns it off */
 }

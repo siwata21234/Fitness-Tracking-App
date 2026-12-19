@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year so far: six summary designs</title>
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/app.css">
+<style>
+  /* Review tool, not part of the app: six standalone ideas for the Dashboard "2026 so far" card.
+     Every card is drawn from the same sample data as the Dashboard, at the Dashboard card's width. */
+  body { display: block; padding: 28px 28px 60px; max-width: 1380px; margin: 16px auto; background: rgba(244, 247, 252, .82); border-radius: 24px; }
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 16px; max-width: 820px; }
+  .thoughts { background: #fff; border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; max-width: 920px; }
+  .thoughts h2 { font-size: var(--fs-md); margin-bottom: 6px; }
+  .thoughts p { font-size: var(--fs-sm); margin-bottom: 6px; } .thoughts p:last-child { margin-bottom: 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 28px 24px; }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: minmax(0, 1fr); } body { padding: 20px 14px 60px; } }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 10px; min-height: 58px; }
+  .opt .card { margin-bottom: 0; padding: 22px 24px; }
+  @media (max-width: 560px) { .opt .card { padding: 18px 16px; } }
+  .rec { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 99px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+  .head .ct { font-weight: 600; }
+  .big2 { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .big2 small { font-size: 18px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
+  .sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 6px; }
+  .sub b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .yr { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .8); border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 700; border-radius: 99px; padding: 2px 9px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pill.up { color: #166534; background: #dcfce7; } .pill.down { color: #92400e; background: #fef3c7; } .pill.flat { color: var(--muted); background: rgba(120, 130, 160, .16); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
+
+  /* A */
+  .split { display: flex; gap: 3px; height: 14px; margin: 18px 0 10px; }
+  .split i { display: block; border-radius: 99px; min-width: 8px; }
+  .legend3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .legend3 div { font-size: var(--fs-xs); color: var(--muted); }
+  .legend3 b { display: block; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tile { border-radius: 12px; padding: 10px 12px; }
+  .tile span { display: block; font-size: 11px; color: var(--muted); }
+  .tile b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .tile em { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
+
+  /* B, C */
+  svg.chart { display: block; width: 100%; height: auto; }
+  svg text { font-family: inherit; }
+  .ax { font-size: 10.5px; fill: #5b6477; }
+  .vl { font-size: 11px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: var(--fs-xs); color: var(--muted); }
+  .keys b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid; margin-right: 6px; vertical-align: 3px; border-radius: 2px; }
+  .sw.dash { border-top-style: dashed; border-top-width: 2px; }
+
+  /* D */
+  .goal { margin-top: 16px; }
+  .goal .row { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-sm); margin-bottom: 5px; }
+  .goal .row b { font-variant-numeric: tabular-nums; } .goal .row span { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: 12px; border-radius: 99px; background: rgba(120, 130, 160, .2); }
+  .bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .bar > u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 2px; opacity: .65; }
+  .bar.lg { height: 18px; } .bar.lg > u { top: -5px; bottom: -5px; }
+  .tick { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .tick u { text-decoration: none; display: inline-block; width: 2px; height: 10px; background: var(--text); opacity: .65; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+  .note { font-size: 11px; color: var(--muted); margin-top: 12px; }
+
+  /* E */
+  .hl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid rgba(120, 130, 160, .22); align-items: center; }
+  .hl:first-of-type { border-top: 0; padding-top: 0; }
+  .hl .k { font-size: var(--fs-xs); color: var(--muted); } .hl .v { font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .hl .d { font-size: var(--fs-xs); color: var(--muted); } .hl .s { font-size: var(--fs-xs); color: var(--muted); text-align: right; }
+  .sec { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+  .sec:first-of-type { margin-top: 0; }
+  .pb { font-size: 10.5px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+
+  /* F */
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .col { border-radius: 14px; padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .col .nm { font-size: var(--fs-xs); font-weight: 700; display: flex; align-items: center; }
+  .col .hr { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .col .hr small { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 2px; }
+  .col .ln { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .col .ln b { color: var(--text); }
+  .col .pill { align-self: flex-start; margin: 6px 0 4px; }
+  .col svg { display: block; width: 100%; height: 34px; margin-top: 6px; }
+  .col .shr { font-size: 11px; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<h1>Year so far: six summary designs</h1>
+<p class="lead">Mock-ups for the Dashboard "2026 so far" card. Each one is drawn from the same sample data as the Dashboard, at the width the card has on the Dashboard (about 400px, full width on a phone). Review tool only, not part of the app.</p>
+
+<div class="thoughts">
+  <h2>What the current card gets wrong as a year summary</h2>
+  <p>The headline ("282 hours across 272 activities") is small grey text under the title, and the big number in the ring is distance (3,180 miles) that adds bike miles to run miles and ignores swim, so the ring is mostly bike blue and swim is a dot. Nothing says whether it is a good year: no comparison with last year, no goal, no highlights.</p>
+  <p>All six ideas lead with one clear number, add context (last year, a goal, your best moments) and keep the sport breakdown in a supporting role. Hours is the headline in all of them because it is the only measure that adds up fairly across bike, run and swim.</p>
+  <p><b>My pick: A.</b> It is the most useful at a glance and fits the card on a phone. B (pace of the year) is the best second view if you want a toggle like the Training volume card has.</p>
+</div>
+
+<div class="grid3" id="grid"></div>
+
+<script src="../../data/data.js"></script>
+<script src="../../data/plan.js"></script>
+<script src="../../data/records.js"></script>
+<script>
+(function () {
+  const { ORDER, SPORTS, TODAY, MI, YD, fmtDur, fmtMi, fmtShort, addDays, daysBetween, iso, parse, MONTHS } = WO;
+  const Y = TODAY.getFullYear(), JAN1 = new Date(Y, 0, 1), elapsed = daysBetween(JAN1, TODAY) + 1; // days so far this year
+  const num = n => Math.round(n).toLocaleString('en-US');
+  const hrs = m => m / 60;
+  const colour = sp => `var(--${sp})`;
+
+  // ---- numbers every design uses ----
+  const cur = WO.inRange(JAN1, TODAY);
+  const prevSame = WO.inRange(new Date(Y - 1, 0, 1), addDays(new Date(Y - 1, 0, 1), elapsed - 1)); // same number of days last year
+  const prevAll = WO.inRange(new Date(Y - 1, 0, 1), new Date(Y - 1, 11, 31));
+  const T = WO.totals(cur), P = WO.totals(prevSame), PA = WO.totals(prevAll);
+  const activeDays = new Set(cur.map(a => a.date)).size;
+  let streak = 0, best = 0;
+  for (let d = new Date(JAN1); d <= TODAY; d = addDays(d, 1)) { if (cur.some(a => a.date === iso(d))) { streak++; best = Math.max(best, streak); } else streak = 0; }
+  const weeks = {}; cur.forEach(a => { const k = iso(WO.weekStart(parse(a.date))); weeks[k] = (weeks[k] || 0) + a.min; });
+  const bigWeek = Object.entries(weeks).sort((a, b) => b[1] - a[1])[0];
+  const months = WO.buckets('month', JAN1, 12);
+  const bestMonth = months.reduce((m, b) => b.t.min > m.t.min ? b : m, months[0]);
+  const delta = (a, b) => b ? (a - b) / b * 100 : 0;
+  const pill = d => { const r = Math.round(d); const cls = r > 0 ? 'up' : r < 0 ? 'down' : 'flat'; return `<span class="pill ${cls}">${r > 0 ? '&#9650;' : r < 0 ? '&#9660;' : '&#9644;'} ${r > 0 ? '+' : ''}${r}%</span>`; };
+  const head = (title, right) => `<div class="head"><div class="ct">${title}</div>${right || `<span class="yr">${Y}</span>`}</div>`;
+  const distOf = (sp, km) => sp === 'swim' ? `${num(km * YD)} yd` : `${num(km * MI)} mi`;
+  const miAll = (T.bySport.bike.km + T.bySport.run.km) * MI; // bike + run miles (swim is shown in yards)
+
+  const out = [];
+  const opt = (id, title, desc, body, rec) => out.push(`<section class="opt"><h2>${id}. ${title}${rec ? '<span class="rec">My pick</span>' : ''}</h2><p>${desc}</p><div class="card">${body}</div></section>`);
+
+  // ---------- A: year in numbers ----------
+  {
+    const share = ORDER.map(sp => T.bySport[sp].min / T.min);
+    opt('A', 'Year in numbers', 'One big number (hours), how it compares with the same point last year, the sport split by time, then three quick facts.',
+      head(`${Y} so far`) +
+      `<div class="big2">${num(hrs(T.min))}<small>hours</small></div>
+       <div class="sub">${pill(delta(T.min, P.min))} <span style="margin-left:4px">vs the same days of ${Y - 1}</span></div>
+       <div class="sub"><b>${num(miAll)}</b> mi bike and run, <b>${num(T.bySport.swim.km * YD)}</b> yd swim, <b>${T.count}</b> activities</div>
+       <div class="split">${ORDER.map((sp, i) => `<i style="flex:${share[i]};background:${colour(sp)}" title="${SPORTS[sp].label}"></i>`).join('')}</div>
+       <div class="legend3">${ORDER.map((sp, i) => `<div><span class="dot" style="background:${colour(sp)}"></span>${SPORTS[sp].label}<b>${num(hrs(T.bySport[sp].min))} h</b>${Math.round(share[i] * 100)}% of time</div>`).join('')}</div>
+       <div class="tiles">
+         <div class="tile panel"><span>Active days</span><b>${activeDays}</b><em>of ${elapsed}</em></div>
+         <div class="tile panel"><span>Longest streak</span><b>${best} days</b><em>in a row</em></div>
+         <div class="tile panel"><span>Per week</span><b>${fmtDur(T.min / (elapsed / 7))}</b><em>on average</em></div>
+       </div>`, true);
+  }
+
+  // ---------- B: pace of the year (cumulative hours, this year vs last) ----------
+  {
+    const W = 360, H = 190, ml = 34, mr = 12, mt = 14, mb = 24, n = 365;
+    const cum = (list, start, len) => { const a = new Array(len).fill(0); list.forEach(x => { const i = daysBetween(start, parse(x.date)); if (i >= 0 && i < len) a[i] += x.min; }); for (let i = 1; i < len; i++) a[i] += a[i - 1]; return a.map(hrs); };
+    const c26 = cum(cur, JAN1, elapsed), c25 = cum(prevAll, new Date(Y - 1, 0, 1), n);
+    const top = Math.ceil(Math.max(c25[n - 1], c26[elapsed - 1]) / 100) * 100;
+    const x = i => ml + i / (n - 1) * (W - ml - mr), y = v => mt + (1 - v / top) * (H - mt - mb);
+    const path = a => a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+    let grid = '', mlab = '';
+    for (let v = 0; v <= top; v += 100) grid += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(120,130,160,.25)"/><text class="ax" x="${ml - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+    for (let m = 0; m < 12; m++) mlab += `<text class="ax" x="${x(daysBetween(JAN1, new Date(Y, m, 1))) + 8}" y="${H - 6}" text-anchor="middle">${MONTHS[m][0]}</text>`;
+    const e = elapsed - 1, ahead = c26[e] - c25[e];
+    opt('B', 'Pace of the year', 'Running total of hours across the year against last year, so you see whether you are ahead and by how much. Dashed line is all of last year.',
+      head(`${Y} so far`) +
+      `<div class="big2">${num(c26[e])}<small>hours</small></div>
+       <div class="sub">${ahead >= 0 ? `<b>${num(ahead)} h ahead</b> of ${Y - 1} at this point` : `<b>${num(-ahead)} h behind</b> ${Y - 1} at this point`}</div>
+       <svg class="chart" viewBox="0 0 ${W} ${H}" style="margin-top:12px" role="img" aria-label="Cumulative training hours, ${Y} against ${Y - 1}">
+         ${grid}${mlab}
+         <path d="${path(c25)}" fill="none" stroke="#8a93a6" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>
+         <path d="${path(c26)} L${x(e)} ${y(0)} L${x(0)} ${y(0)} Z" fill="var(--accent)" opacity=".1"/>
+         <path d="${path(c26)}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+         <circle cx="${x(e)}" cy="${y(c26[e])}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>
+       </svg>
+       <div class="keys"><span><span class="sw" style="border-color:var(--accent)"></span>${Y} <b>${num(c26[e])} h</b></span><span><span class="sw dash" style="border-color:#8a93a6"></span>${Y - 1} <b>${num(c25[e])} h</b> by now, <b>${num(hrs(PA.min))} h</b> in total</span></div>`);
+  }
+
+  // ---------- C: month by month ----------
+  {
+    const W = 360, H = 180, ml = 6, mr = 6, mt = 22, mb = 22, slot = (W - ml - mr) / 12, bw = 20;
+    const mx = Math.max(...months.map(m => m.t.min)), y = v => mt + (1 - v / mx) * (H - mt - mb);
+    let bars = '';
+    months.forEach((m, i) => {
+      const x0 = ml + i * slot + (slot - bw) / 2; let acc = 0;
+      const op = m.partial ? .55 : 1;
+      if (!m.future) ORDER.forEach(sp => { const v = m.bySport[sp].min; if (!v) return; const y1 = y(acc + v), y0 = y(acc); acc += v;
+        bars += `<rect x="${x0}" y="${y1}" width="${bw}" height="${Math.max(0, y0 - y1)}" fill="${colour(sp)}" opacity="${op}" rx="2"/>`; });
+      else bars += `<rect x="${x0}" y="${H - mb - 3}" width="${bw}" height="3" fill="rgba(120,130,160,.3)" rx="1.5"/>`;
+      bars += `<text class="ax" x="${x0 + bw / 2}" y="${H - 6}" text-anchor="middle" ${m === bestMonth ? 'style="font-weight:700;fill:#16181d"' : ''}>${m.short[0]}</text>`;
+      if (m === bestMonth) bars += `<text class="vl" x="${x0 + bw / 2}" y="${y(m.t.min) - 6}" text-anchor="middle">${Math.round(hrs(m.t.min))} h</text>`;
+    });
+    const avg = hrs(T.min) / (elapsed / (365 / 12));
+    opt('C', 'Month by month', 'Hours per month, stacked by sport, so the shape of the year shows at a glance. Best month is marked; this month is lighter because it is unfinished.',
+      head(`${Y} so far`) +
+      `<div class="big2">${num(hrs(T.min))}<small>hours</small></div>
+       <div class="sub">Best month <b>${MONTHS[bestMonth.start.getMonth()]}</b>, ${fmtDur(bestMonth.t.min)}. Average <b>${num(avg)} h</b> a month</div>
+       <svg class="chart" viewBox="0 0 ${W} ${H}" style="margin-top:12px" role="img" aria-label="Training hours per month in ${Y}">${bars}</svg>
+       <div class="keys">${ORDER.map(sp => `<span><span class="dot" style="background:${colour(sp)}"></span>${SPORTS[sp].label} <b>${num(hrs(T.bySport[sp].min))} h</b></span>`).join('')}</div>`);
+  }
+
+  // ---------- D: goals ----------
+  {
+    const goalH = 300, goals = { bike: [2500, 'mi', T.bySport.bike.km * MI], run: [700, 'mi', T.bySport.run.km * MI], swim: [130000, 'yd', T.bySport.swim.km * YD] };
+    const frac = elapsed / 365, h = hrs(T.min), proj = h / frac;
+    opt('D', 'Goals', 'Progress toward yearly goals, with a marker for how far through the year you are, so "on track" is visible without doing sums. The goals here are made up for the mock-up.',
+      head(`${Y} so far`, `<span class="yr">Goal ${goalH} h</span>`) +
+      `<div class="big2">${num(h)}<small>of ${goalH} hours</small></div>
+       <div class="sub"><b>${Math.round(h / goalH * 100)}%</b> of the goal, on pace for <b>${num(proj)} h</b> by Dec 31</div>
+       <div class="goal" style="margin-top:14px"><div class="bar lg"><i style="width:${Math.min(100, h / goalH * 100)}%;background:var(--accent)"></i><u style="left:${frac * 100}%"></u></div>
+         <div class="tick"><u></u>Where the year is today (${Math.round(frac * 100)}% through)</div></div>
+       ${ORDER.map(sp => { const [g, u, v] = goals[sp]; return `<div class="goal"><div class="row"><span style="font-size:var(--fs-sm);color:var(--text)"><span class="dot" style="background:${colour(sp)}"></span>${SPORTS[sp].label}</span><span><b style="color:var(--text)">${num(v)}</b> of ${num(g)} ${u}</span></div>
+          <div class="bar"><i style="width:${Math.min(100, v / g * 100)}%;background:${colour(sp)}"></i><u style="left:${frac * 100}%"></u></div></div>`; }).join('')}
+       <div class="note">Sample goals: ${goalH} hours, 2,500 bike miles, 700 run miles, 130,000 swim yards.</div>`);
+  }
+
+  // ---------- E: highlights ----------
+  {
+    const longest = sp => cur.filter(a => a.sport === sp).reduce((m, a) => a.km > m.km ? a : m, { km: 0 });
+    const lr = longest('bike'), lu = longest('run'), ls = longest('swim');
+    const sec = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`; };
+    const races = [];
+    (WO.RECORDS || []).filter(r => r.results).forEach(r => r.results.filter(x => x.date.startsWith(String(Y))).forEach(x => races.push({ r, x, pb: (r.history || []).some(h => h.date === x.date && h.value === x.value) })));
+    races.sort((a, b) => a.x.date < b.x.date ? -1 : 1);
+    const row = (k, v, d, s) => `<div class="hl"><span class="k">${k}</span><span class="v">${v}</span><span class="d">${d}</span><span class="s">${s}</span></div>`;
+    opt('E', 'Highlights', 'A "year in review" list: the biggest moments so far instead of a total. Races and PBs come from your real results; everything else is sample data.',
+      head(`${Y} so far`) +
+      `<div class="big2">${num(hrs(T.min))}<small>hours</small></div>
+       <div class="sub"><b>${T.count}</b> activities on <b>${activeDays}</b> days, ${pill(delta(T.min, P.min))} vs ${Y - 1}</div>
+       <div class="sec" style="margin-top:16px">Biggest efforts</div>
+       ${row('Biggest week', fmtDur(bigWeek[1]), `Week of ${fmtShort(parse(bigWeek[0]))}`, '')}
+       ${row('Best month', fmtDur(bestMonth.t.min), MONTHS[bestMonth.start.getMonth()], '')}
+       ${row('Longest ride', distOf('bike', lr.km), lr.name, fmtShort(parse(lr.date)))}
+       ${row('Longest run', distOf('run', lu.km), lu.name, fmtShort(parse(lu.date)))}
+       ${row('Longest swim', distOf('swim', ls.km), ls.name, fmtShort(parse(ls.date)))}
+       ${races.length ? `<div class="sec">Races</div>` + races.map(({ r, x, pb }) => row(r.label, `${sec(x.value)}${pb ? '<span class="pb">PB</span>' : ''}`, x.event, fmtShort(parse(x.date)))).join('') : ''}`);
+  }
+
+  // ---------- F: three sport columns ----------
+  {
+    const spark = sp => { const v = months.map(m => m.bySport[sp].min), mx = Math.max(...v), w = 100 / 12;
+      return `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">${v.map((x, i) => `<rect x="${i * w + .8}" y="${34 - Math.max(2, x / mx * 34)}" width="${w - 1.6}" height="${Math.max(2, x / mx * 34)}" rx="1" fill="${colour(sp)}" opacity="${months[i].future ? .18 : months[i].partial ? .5 : 1}"/>`).join('')}</svg>`; };
+    opt('F', 'Sport by sport', 'Three side-by-side columns, one per sport: hours, distance, sessions, change on last year and a 12-month mini chart. Good when you care how each sport is going.',
+      head(`${Y} so far`) +
+      `<div class="big2">${num(hrs(T.min))}<small>hours</small></div>
+       <div class="sub"><b>${T.count}</b> activities, ${pill(delta(T.min, P.min))} vs ${Y - 1}</div>
+       <div class="cols" style="margin-top:16px">${ORDER.map(sp => { const s = T.bySport[sp];
+         return `<div class="col panel"><span class="nm"><span class="dot" style="background:${colour(sp)}"></span>${SPORTS[sp].label}</span>
+           <span class="hr">${num(hrs(s.min))}<small>h</small></span>
+           <span class="ln"><b>${distOf(sp, s.km)}</b></span><span class="ln">${s.count} sessions</span>
+           ${pill(delta(s.min, P.bySport[sp].min))}<span class="shr">${Math.round(s.min / T.min * 100)}% of your time</span>${spark(sp)}</div>`; }).join('')}</div>`);
+  }
+
+  document.getElementById('grid').innerHTML = out.join('');
+})();
+</script>
+</body>
+</html>

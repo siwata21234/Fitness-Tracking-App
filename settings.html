@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitness tracker: Settings</title>
 <meta name="claude:search" content="Settings page for a bike, run and swim fitness tracker. Shows the data sources that feed the app (Strava, Garmin and COROS) as cards with a logo, connection status, last sync and activity count, and a connect/disconnect button, plus a Zwift card where you enter the folder that bike workout files are saved to. Sample connections only.">
-<link rel="stylesheet" href="shared/base.css">
-<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
 <style>
   .page-title { display: block; margin-bottom: var(--s4); }
   .page-title p { color: var(--muted); margin-top: var(--s1); }
@@ -60,12 +60,12 @@
 
   <div class="group-head"><h2>Data sources</h2><p>Workouts flow in from these apps and devices into one place.</p></div>
   <section class="sources" id="sources" aria-label="Connected data sources"></section>
-  <p class="note">These connections are a preview. Nothing is linked to a real account yet, so the buttons only change what is shown here.</p>
+  <p class="note" id="src-note">These connections are a preview. Nothing is linked to a real account yet, so the buttons only change what is shown here.</p>
 
   <div class="group-head"><h2>Send workouts to</h2><p>Where bike workout files go when you download them from the Plan page.</p></div>
   <section class="sources" id="dest" aria-label="Workout destinations">
     <article class="card src" id="zwift">
-      <div class="src-top"><span class="logo zwift" aria-hidden="true"><img src="shared/logos/zwift.png" alt=""></span>
+      <div class="src-top"><span class="logo zwift" aria-hidden="true"><img src="assets/logos/zwift.png" alt=""></span>
         <div class="src-name"><b>Zwift</b><span>Bike workouts (.zwo files)</span></div>
         <span class="status off" id="zf-status"><i></i>No folder</span></div>
       <div class="field"><label for="zf">Zwift workouts folder</label>
@@ -78,20 +78,21 @@
   <p class="note" id="zf-mode"></p>
 </div></main>
 
-<script src="shared/data.js"></script>
-<script src="shared/zwiftfolder.js"></script>
-<script src="shared/charts.js"></script>
-<script src="shared/shell.js"></script>
+<script src="data/data.js"></script>
+<script src="js/features/zwiftfolder.js"></script>
+<script src="js/core/charts.js"></script>
+<script src="js/core/shell.js"></script>
 <script>
   WO.shell('dashboard', 'settings.html');
   const $ = id => document.getElementById(id);
   const N = WO.ACTIVITIES.length, since = N ? `${WO.fmtShort(WO.DATA_START)}, ${WO.DATA_START.getFullYear()}` : 'No data yet';
+  if (N) document.getElementById('src-note').textContent += ' The numbers are sample data.';
 
-  // Nothing is really connected yet, so every source starts off and the buttons only toggle the display. Logos: COROS is the official icon file the user supplied (shared/logos/coros.png); Strava and Garmin are simplified marks drawn inline, not official artwork.
+  // With no activities loaded every source starts off; with sample data they look connected, and counts and sync times are made up. Logos: COROS is the official icon file the user supplied (assets/logos/coros.png); Strava and Garmin are simplified marks drawn inline, not official artwork.
   const SOURCES = [
-    { id: 'coros',  name: 'COROS',  tag: 'COROS watch',            logo: '<img src="shared/logos/coros.png" alt="">', on: false, sync: '', count: N, since },
-    { id: 'strava', name: 'Strava', tag: 'Activities and segments', logo: '<svg viewBox="0 0 24 24"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>', on: false, sync: '', count: N, since },
-    { id: 'garmin', name: 'Garmin', tag: 'Garmin Connect',          logo: '<span class="wm">GARMIN<i></i></span>', on: false, sync: '', count: N, since },
+    { id: 'coros',  name: 'COROS',  tag: 'COROS watch',            logo: '<img src="assets/logos/coros.png" alt="">', on: N > 0, sync: N ? '8 min ago' : '', count: N, since },
+    { id: 'strava', name: 'Strava', tag: 'Activities and segments', logo: '<svg viewBox="0 0 24 24"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>', on: N > 0, sync: N ? '2 hr ago' : '', count: Math.max(0, N - 4), since },
+    { id: 'garmin', name: 'Garmin', tag: 'Garmin Connect',          logo: '<span class="wm">GARMIN<i></i></span>', on: N > 0, sync: N ? '1 day ago' : '', count: N ? 58 : 0, since: N ? 'Jan 12, 2025' : since },
   ];
 
   function sourceCard(s) {

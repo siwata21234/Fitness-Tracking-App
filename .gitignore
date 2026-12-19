@@ -1,1 +1,5 @@
+# Sample data stays on this computer: data/sample/ is served locally by tools/serve.js and never committed.
+data/sample/
 .claude/settings.local.json
+node_modules/
+.DS_Store

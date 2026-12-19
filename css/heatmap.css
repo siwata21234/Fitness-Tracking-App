@@ -1,4 +1,4 @@
-/* Styles for the active-days section (shared/heatmap.js), light health-app look. */
+/* Styles for the active-days section (js/core/heatmap.js), light health-app look. */
 .heat { position: relative; margin-bottom: var(--s4); }
 .hm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s4); }
 .hm-title { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); margin-bottom: 2px; }
