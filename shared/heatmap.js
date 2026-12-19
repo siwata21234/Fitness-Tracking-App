@@ -1,12 +1,13 @@
 // "Active days" section: a headline count and a day-by-day grid for the past 12 months, with a calendar of the current month beside it.
 // Shade = training time that day. Hover, tap or use the arrow keys to see what was done.
-// Needs data.js and charts.js first. Call WO.heatmap(element).
+// Needs data.js and charts.js first. Call WO.heatmap(element) for the whole section, or WO.heatmap(element, monthElement) to put
+// the current-month calendar in its own card elsewhere (the Dashboard shows it beside "This week").
 (function () {
   const WO = window.WO, { TODAY, addDays, weekStart, iso, fmtDur, fmtShort, fmtDay, ORDER, SPORTS } = WO;
   const level = h => h <= 0 ? 0 : h < 0.75 ? 1 : h < 1.5 ? 2 : h < 2.5 ? 3 : 4; // hours per day -> shade 0 to 4
   const uniqueDays = list => new Set(list.map(a => a.date)).size;
 
-  WO.heatmap = function (host) {
+  WO.heatmap = function (host, monthHost) {
     const from = addDays(TODAY, -364);
     const cur = WO.inRange(from, TODAY), active = uniqueDays(cur);
     const byDate = {}; cur.forEach(a => (byDate[a.date] = byDate[a.date] || []).push(a));
@@ -42,7 +43,8 @@
     }
     const monthName = `${WO.MONTHS[TODAY.getMonth()]} ${TODAY.getFullYear()}`, mSoFar = TODAY.getDate();
 
-    host.classList.add('heat', 'collapsed'); // collapsed only has an effect on phone widths (see heatmap.css)
+    const monthInline = `<div class="hm-month" role="group" aria-label="${monthName}"><div class="hm-mhead"><span class="hm-mtitle">${monthName}</span><span class="hm-big">${mActive} of ${mSoFar} days</span></div><div class="hm-mgrid" id="hm-mgrid">${mCells}</div></div>`;
+    host.classList.add('heat', 'hm-box', 'collapsed'); // collapsed only has an effect on phone widths (see heatmap.css)
     host.innerHTML = `
       <div class="hm-head">
         <button type="button" class="hm-toggle" id="hm-toggle" aria-expanded="false" aria-controls="hm-body">
@@ -51,32 +53,42 @@
         </button>
       </div>
       <div class="hm-body" id="hm-body"><div class="hm-year"><div class="hm-scroll" id="hm-scroll"><div class="hm-grid" id="hm-grid" tabindex="0" role="application" aria-label="Activity calendar for the past 12 months. Use the arrow keys to move between days." style="grid-template-columns:auto repeat(${cols}, minmax(11px, 1fr));min-width:${cols * 14 + 36}px">${years}${months}${dayLabels}${cells}</div></div></div>
-      <div class="hm-month" role="group" aria-label="${monthName}"><div class="hm-mhead"><span class="hm-mtitle">${monthName}</span><span class="hm-big">${mActive} of ${mSoFar} days</span></div><div class="hm-mgrid" id="hm-mgrid">${mCells}</div></div></div>
+      ${monthHost ? '' : monthInline}</div>
       <div class="hm-tip" role="status"></div>`;
+    if (monthHost) {
+      monthHost.classList.add('hm-mcard', 'hm-box');
+      monthHost.setAttribute('role', 'group'); monthHost.setAttribute('aria-label', monthName);
+      monthHost.innerHTML = `<div class="ct">${monthName}</div><div class="big hm-sub"><b>${mActive}</b> of ${mSoFar} days active</div>
+        <div class="hm-mgrid" id="hm-mgrid">${mCells}</div>
+        <div class="hm-legend" aria-hidden="true"><span>Less</span><i class="hm-c l0"></i><i class="hm-c l1"></i><i class="hm-c l2"></i><i class="hm-c l3"></i><i class="hm-c l4"></i><span>More</span></div>
+        <div class="hm-tip" role="status"></div>`;
+    }
 
     // ----- tooltip -----
-    const tip = host.querySelector('.hm-tip'), grid = host.querySelector('#hm-grid');
-    const dayCells = [...grid.querySelectorAll('.hm-c[data-d]')], monthCells = [...host.querySelectorAll('#hm-mgrid .hm-c[data-d]')];
+    const boxes = monthHost ? [host, monthHost] : [host], grid = host.querySelector('#hm-grid');
+    const dayCells = [...grid.querySelectorAll('.hm-c[data-d]')], monthCells = [...(monthHost || host).querySelectorAll('#hm-mgrid .hm-c[data-d]')];
     let current = null;
     function show(cell) {
       if (current) current.classList.remove('on');
       current = cell; cell.classList.add('on');
       const list = byDate[cell.dataset.d] || [], d = WO.parse(cell.dataset.d), total = list.reduce((s, a) => s + a.min, 0);
-      tip.innerHTML = `<div class="hm-tt">${WO.fmtDay(d)}, ${d.getFullYear()}</div>` + (list.length
+      const tipHtml = `<div class="hm-tt">${WO.fmtDay(d)}, ${d.getFullYear()}</div>` + (list.length
         ? list.map(a => `<div class="hm-row">${WO.tag(a.sport)}<span>${WO.esc(a.name)}</span><b>${WO.fmtDist(a)} ${WO.distUnit(a.sport)} · ${fmtDur(a.min)}</b></div>`).join('') + `<div class="hm-total">Total time <b>${fmtDur(total)}</b></div>`
         : '<div class="hm-rest">Rest day. No activities.</div>');
-      const h = host.getBoundingClientRect(), r = cell.getBoundingClientRect(), w = tip.offsetWidth, th = tip.offsetHeight;
+      const box = cell.closest('.hm-box'), tip = box.querySelector('.hm-tip');
+      tip.innerHTML = tipHtml;
+      const h = box.getBoundingClientRect(), r = cell.getBoundingClientRect(), w = tip.offsetWidth, th = tip.offsetHeight;
       const left = Math.min(Math.max(r.left - h.left + r.width / 2 - w / 2, 8), h.width - w - 8);
       let top = r.top - h.top - th - 8; if (top < 8) top = r.bottom - h.top + 8;
       tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.classList.add('on');
       cell.setAttribute('aria-label', `${WO.fmtDay(d)}: ${list.length ? list.map(a => a.name).join(', ') + ', ' + fmtDur(total) : 'rest day'}`);
     }
-    const hide = () => { tip.classList.remove('on'); if (current) current.classList.remove('on'); current = null; };
+    const hide = () => { boxes.forEach(b => b.querySelector('.hm-tip').classList.remove('on')); if (current) current.classList.remove('on'); current = null; };
     [...dayCells, ...monthCells].forEach(c => { c.addEventListener('mouseenter', () => show(c)); c.addEventListener('click', () => show(c)); });
-    host.querySelector('#hm-mgrid').addEventListener('mouseleave', hide);
+    (monthHost || host).querySelector('#hm-mgrid').addEventListener('mouseleave', hide);
     grid.addEventListener('mouseleave', hide);
     grid.addEventListener('blur', hide);
-    document.addEventListener('click', e => { if (!host.contains(e.target)) hide(); });
+    document.addEventListener('click', e => { if (!boxes.some(b => b.contains(e.target))) hide(); });
 
     // keyboard: arrows move one day (up, down) or one week (left, right)
     const index = new Map(dayCells.map(c => [+c.dataset.i, c]));
