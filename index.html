@@ -64,20 +64,13 @@
   .wk-filter button[aria-pressed="true"] { border-color: var(--c); color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--c) 10%, #fff); }
   .wk-filter button svg { color: var(--c); }
   .wk-filter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #wk .grid { stroke: rgba(40, 55, 85, .26); } #wk .grid.base { stroke: rgba(40, 55, 85, .42); } /* the hour lines were too faint on the frosted card */
   #wk .col .cur { stroke: var(--text); stroke-opacity: .35; stroke-width: 1.5; opacity: 0; pointer-events: none; }
   #wk .col .halo { opacity: 0; pointer-events: none; }
   #wk .col.on .cur { opacity: 1; } #wk .col.on .halo { opacity: .2; }
   #wk .col:hover .hit { fill: transparent; }
   #wk .col:focus-visible .hit { stroke: var(--accent); stroke-width: 2; rx: 8; }
   #wk-panel { position: relative; }
-  .wk-tip { position: absolute; z-index: 3; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(22, 24, 29, .16); padding: var(--s3) var(--s4); font-size: var(--fs-xs); width: 190px; opacity: 0; transition: opacity .12s; }
-  .wk-tip.on { opacity: 1; }
-  .wk-tip-title { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s2); display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
-  .wk-tip-plan { font-size: 11px; font-weight: 600; background: var(--accent-soft); color: #1f4fc7; border-radius: 99px; padding: 1px 8px; }
-  .wk-tip-row { display: flex; gap: var(--s2); align-items: flex-start; padding: 4px 0; }
-  .wk-tip-row .dot { margin-top: 5px; flex: none; }
-  .wk-tip-row b { display: block; font-weight: 600; font-size: var(--fs-sm); } .wk-tip-row em { font-style: normal; color: var(--muted); }
-  .wk-tip-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line-soft); margin-top: var(--s2); padding-top: var(--s2); color: var(--muted); } .wk-tip-total b { color: var(--text); }
 
   /* Training volume: last 4 weeks, "By sport" (a line chart per sport) or "Combined" (stacked weeks).
      The panel keeps one minimum height so the card does not jump when the view changes. */
@@ -157,10 +150,10 @@
     <section class="grid-12" style="margin-top:0">
     <div class="card c8">
       <div class="card-head" style="margin-bottom:12px">
-        <div><div class="ct">This week</div><div class="big" id="wk-total"></div></div>
+        <div><div class="ct" id="wk-ct">This week</div><div class="big" id="wk-total"></div></div>
         <div class="datepill"><button id="w-prev" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span id="w-label"></span><button id="w-next" aria-label="Next week"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
       </div>
-      <div class="panel" id="wk-panel"><div class="wk-filter" id="wk-filter" role="group" aria-label="Show hours for"></div><div id="wk"></div><div class="wk-tip" id="wk-tip" role="status"></div></div>
+      <div class="panel" id="wk-panel"><div class="wk-filter" id="wk-filter" role="group" aria-label="Show hours for"></div><div id="wk"></div></div>
     </div>
     <div class="card c4 col-fill" id="month-card"></div>
     </section>
@@ -227,28 +220,23 @@
       <div><div class="race-name">${WO.esc(r.name)}</div><div class="race-meta">${r.kind} · ${d.getFullYear()}</div>
       <div class="race-days">${n}<small>days to go</small></div></div></article>`; }).join('');
 
-  // ----- this week: hours per day as a line, filtered by sport, hover for the day's activities -----
-  let wSport = 'all'; // 'all' or one sport
+  // ----- this week: hours per day as a line, filtered by sport; click a day and the headline shows that day instead of the week -----
+  let wSport = 'all', wSel = null, wLine = null, wDays = [], wMins = []; // wSport: 'all' or one sport; wSel: selected day index or null
   const wkItems = d => d <= TODAY
-    ? WO.inRange(d, d).map(a => ({ sport: a.sport, name: a.name, km: a.km, min: a.min }))
-    : WO.plannedIn(d, d).map(p => ({ sport: p.sport || 'race', name: p.title, km: p.km, min: p.min, planned: true }));
+    ? WO.inRange(d, d).map(a => ({ sport: a.sport, min: a.min }))
+    : WO.plannedIn(d, d).map(p => ({ sport: p.sport || 'race', min: p.min }));
   const wkKeep = x => wSport === 'all' || x.sport === wSport;
-  const sportColor = sp => sp === 'race' ? 'var(--warn)' : `var(--${sp})`;
-  const wkTip = () => $('wk-tip');
-  function showWkTip(day, pt) {
-    const items = wkItems(day).filter(wkKeep), tip = wkTip(), panel = $('wk-panel');
-    const total = items.reduce((s, x) => s + x.min, 0), planned = day > TODAY;
-    tip.innerHTML = `<div class="wk-tip-title">${WO.fmtDay(day)}${planned ? '<span class="wk-tip-plan">Planned</span>' : ''}</div>` +
-      (items.length ? items.map(x => `<div class="wk-tip-row"><i class="dot" style="background:${sportColor(x.sport)}"></i><span><b>${WO.esc(x.name)}</b><em>${WO.fmtDistU(x.km, x.sport)}, ${fmtDur(x.min)}</em></span></div>`).join('') +
-        `<div class="wk-tip-total"><span>Total time</span><b>${fmtDur(total)}</b></div>` : `<div class="muted">${planned ? (wSport === 'all' ? 'Rest day in the plan' : 'Nothing planned') : 'No activity'}</div>`);
-    tip.classList.add('on');
-    // above the marker, centred on it; below it when there is no room above
-    const pr = panel.getBoundingClientRect(), hr = $('wk').getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
-    const px = hr.left - pr.left + pt.x, py = hr.top - pr.top + pt.y;
-    tip.style.left = Math.max(0, Math.min(pr.width - tw, px - tw / 2)) + 'px';
-    tip.style.top = (py - th - 14 >= 0 ? py - th - 14 : py + 18) + 'px';
+  function wkHead() { // the week total by default; after a click, that day's time and a link back
+    if (wSel === null) { $('wk-ct').textContent = 'This week'; $('wk-total').innerHTML = `${fmtDur(wMins.reduce((s, m, k) => wDays[k] <= TODAY ? s + m : s, 0))} <small>done</small>`; return; }
+    const d = wDays[wSel], m = wMins[wSel], future = d > TODAY;
+    $('wk-ct').textContent = WO.fmtDay(d);
+    $('wk-total').innerHTML = `${fmtDur(m)} <small>${future ? (m ? 'planned' : 'nothing planned') : (m ? 'done' : 'no activity')}</small> <button class="v-back" id="wk-back" type="button">\u2190 Week total</button>`;
+    $('wk-back').onclick = () => wkSelect(null);
   }
-  function hideWkTip() { wkTip().classList.remove('on'); }
+  function wkSelect(i) { wSel = i; if (wLine) wLine.select(i); wkHead(); }
+  // anywhere else goes back to the week total (the sport chips keep the day, so you can compare sports for it); Escape too
+  document.addEventListener('click', e => { if (wSel !== null && !e.target.closest('#wk .col, #wk-filter, #wk-back')) wkSelect(null); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && wSel !== null) wkSelect(null); });
 
   const FILTERS = [['all', 'All sports', 'activity', 'var(--accent)'], ...ORDER.map(sp => [sp, SPORTS[sp].label, sp, `var(--${sp})`])];
   $('wk-filter').innerHTML = FILTERS.map(([k, label, ic, c]) => `<button type="button" data-s="${k}" style="--c:${c}">${WO.icon(ic, 18)}${label}</button>`).join('');
@@ -257,22 +245,20 @@
   function week() {
     const ws = addDays(WO.weekStart(TODAY), -7 * wOff), days = [...Array(7)].map((_, k) => addDays(ws, k));
     const mins = days.map(d => wkItems(d).filter(wkKeep).reduce((s, x) => s + x.min, 0));
-    const done = days.reduce((s, d, k) => d <= TODAY ? s + mins[k] : s, 0);
-    $('wk-total').innerHTML = `${fmtDur(done)} <small>done</small>`;
+    wDays = days; wMins = mins; wkHead();
     $('w-label').textContent = `${WO.fmtShort(ws)} - ${WO.fmtShort(addDays(ws, 6))}`;
     $('w-prev').disabled = addDays(ws, -7) < WO.DATA_START; $('w-next').disabled = wOff === 0;
     $('wk-filter').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === wSport));
-    hideWkTip();
-    WO.dayLine($('wk'), {
+    wLine = WO.dayLine($('wk'), {
       color: wSport === 'all' ? 'var(--accent)' : `var(--${wSport})`, height: 210,
       ariaLabel: `Hours per day, ${wSport === 'all' ? 'all sports' : SPORTS[wSport].label}`,
       days: days.map((d, k) => ({ min: mins[k], planned: d > TODAY, today: d.getTime() === TODAY.getTime(), short: WO.WEEKDAYS[k].slice(0, 3),
-        label: `${WO.fmtDay(d)}: ${fmtDur(mins[k])}${d > TODAY ? ' planned' : ''}. Show details.` })),
-      onShow: (i, pt) => showWkTip(days[i], pt), onHide: hideWkTip,
+        label: `${WO.fmtDay(d)}: ${fmtDur(mins[k])}${d > TODAY ? ' planned' : ''}. Show this day.` })),
+      selected: wSel, onSelect: i => { wSel = i; wkHead(); },
     });
   }
-  $('w-prev').onclick = () => { wOff++; week(); };
-  $('w-next').onclick = () => { wOff--; week(); };
+  $('w-prev').onclick = () => { wOff++; wSel = null; week(); };
+  $('w-next').onclick = () => { wOff--; wSel = null; week(); };
 
   // ----- volume -----
   // Last 4 weeks. "By sport": one line chart per sport, each on its own scale. "Combined": one stacked bar per week.

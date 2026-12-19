@@ -21,9 +21,6 @@ It does not get `design-explorations/`, `tools/`, `docs/` or `README.md`.
 3. `publish_files` (patch mode, `base_version` = live version; leave out `shared_live` while the artifact's read mode is "owner") with the changed files. Prefer it to `edit_version`, which rewrites `<title>`.
 4. `list_files` again and compare each sha256 with the local file (`sha256sum`). Say "updated the artifact".
 
-### First update after the Dec 2026 restructure
+### Note
 
-The artifact still has the old layout. Upload every file above in one `publish_files` call and put the old paths in `remove`:
-`shared/` (every file in it), `designs.html`, `design-a-overview.html`, `design-b-calendar.html`, `design-c-sport-focus.html`.
-The sample-or-empty differences in `shell.js`, `app.css`, `plan.html` and `settings.html` are now handled inside those files, so local and artifact versions are the same.
-`plan.html` and `settings.html` were never tested inside the artifact frame after earlier local changes; open both there once after publishing.
+The artifact was moved to this layout in Dec 2026 (one full upload, old `shared/` and design-page paths removed). `plan.html` and `settings.html` have not been opened inside the artifact frame since the restructure; open both there once.

@@ -112,7 +112,8 @@
   stackedBars.n = 0;
 
   // One line through a week of days (the Dashboard's This week chart).
-  // o: { days: [{ min, planned, today, short, label }], color, height, ariaLabel, onShow(i, {x, y}), onHide() }
+  // o: { days: [{ min, planned, today, short, label }], color, height, ariaLabel, selected (index or null), onSelect(i or null) }
+// Click, tap or Enter on a day selects it (again to deselect); the caller shows what that day means. Returns { select(i) } to change it from outside.
   // Days up to today are drawn solid with a soft fill; planned days continue as a dashed line with hollow markers.
   WO.dayLine = function (host, o) {
     const W = Math.max(host.clientWidth, 240), H = o.height || 200, m = { l: 40, r: 16, t: 16, b: 30 };
@@ -144,14 +145,16 @@
     host.classList.add('chart', 'dayline'); host.innerHTML = s;
 
     const cols = [...host.querySelectorAll('.col')];
-    const hide = () => { cols.forEach(c => c.classList.remove('on', 'tapped')); o.onHide && o.onHide(); };
-    const show = i => { cols.forEach(c => c.classList.toggle('on', +c.dataset.i === i)); o.onShow && o.onShow(i, { x: x(i), y: y(hrs[i]) }); };
+    let sel = o.selected == null ? null : o.selected;
+    const paint = () => cols.forEach(g => g.classList.toggle('on', +g.dataset.i === sel));
+    const pick = i => { sel = sel === i ? null : i; paint(); o.onSelect && o.onSelect(sel); };
     cols.forEach(g => {
       const i = +g.dataset.i;
-      g.addEventListener('mouseenter', () => show(i)); g.addEventListener('focus', () => show(i));
-      g.addEventListener('mouseleave', hide); g.addEventListener('blur', hide);
-      g.addEventListener('click', () => g.classList.contains('tapped') ? (g.classList.remove('tapped'), hide()) : (cols.forEach(c => c.classList.remove('tapped')), g.classList.add('tapped'), show(i))); // tap on a phone
+      g.addEventListener('click', () => pick(i));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i); } });
     });
+    paint();
+    return { select: i => { sel = i; paint(); } };
   };
 
   WO.legend = (sports, extra) => '<div class="lg">' + sports.map(sp => `<span><i class="dot" style="background:var(--${sp})"></i>${WO.SPORTS[sp].label}</span>`).join('') + (extra || '') + '</div>';

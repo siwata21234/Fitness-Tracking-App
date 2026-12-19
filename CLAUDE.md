@@ -44,9 +44,9 @@ Full page-by-page notes are in `docs/page-notes.md` (read the part for the page 
 - URL: https://claude.ai/artifact/Vhwokx1qf8TfJa3fZQSqAU
 - Say "updated the artifact", never "published".
 - Update only when the user asks ("Artifact only", "Artifact and GitHub"). Full steps: `docs/publishing.md`.
-- **The artifact still has the OLD layout (`shared/…`, design pages at its root) until it is next updated.** The restructure needs a full re-upload of the app pages, `css/`, `js/`, `data/`, `assets/` and `remove` for the old `shared/*` and design-page paths. Do not patch single files onto the old layout.
+- - The artifact has the same layout and file paths as this folder since the Dec 2026 restructure (25 files: the six app pages, `css/`, `js/`, `data/`, `assets/`). Patch changed files with `publish_files`; no design pages or `shared/` in it any more.
 - The artifact gets the committed (empty) data files, never `data/sample/`. Test with `NO_SAMPLE=1` before updating. `edit_version` rewrites the page's `<title>`, so prefer `publish_files`. After any publish, compare the artifact's file hashes from `list_files` with the local files.
-- History: last updated Dec 2026 (time-window regrouping, This year period selector); GitHub commits ef153ed and 1995678 matched it. Then the folder was restructured and pushed to GitHub (Dec 2026, commit "Restructure project folders"); the artifact has not been updated since the restructure.
+- History: updated to the restructured layout Dec 2026 (version 1797650615-be4c, empty-data tested, all 25 file hashes matched local), then the This week day-select and darker hour lines (version 1797691326-634f, `index.html` and `js/core/charts.js`). GitHub `main` matches each update.
 
 ## Checking changes
 - Use the Browser pane on the running server. Test desktop and phone width (375px) and check the console for errors. Reset the viewport to desktop afterward. Also load the page with `NO_SAMPLE=1` (empty data) when a change touches data-driven cards.
