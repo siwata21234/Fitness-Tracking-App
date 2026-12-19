@@ -47,7 +47,10 @@
   .group > h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0 var(--s2) var(--s3); }
   #heat { margin-bottom: 0; }
   /* This week: sport filter chips above a line chart of hours per day */
-  .wk-filter { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); }
+  /* one row that scrolls sideways when the chips don't fit; the 3px padding keeps the focus ring from being clipped */
+  .wk-filter { display: flex; gap: var(--s2); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px -3px var(--s3); }
+  .wk-filter::-webkit-scrollbar { display: none; }
+  .wk-filter button { flex: none; white-space: nowrap; }
   .wk-filter button { --c: var(--accent); display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 4px 12px; min-height: 32px; font: inherit; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); cursor: pointer; }
   .wk-filter button[aria-pressed="true"] { border-color: var(--c); color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--c) 10%, #fff); }
   .wk-filter button svg { color: var(--c); }
@@ -147,6 +150,8 @@
   @media (max-width: 900px) {
     #coming-slot { display: block; }
     #coming-slot .card { margin-bottom: 0; }
+    /* phones: no visible "This week and next" heading (kept for screen readers) */
+    #week-group > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
     .fold-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; margin-bottom: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
     .fold-lead .ct { margin-bottom: 2px; }
@@ -203,7 +208,7 @@
     <h2>Training history</h2>
     <section class="card" id="heat" aria-label="Active days"></section>
     <section class="grid-12">
-    <div class="card c4">
+    <div class="card c4" id="ytd-card">
       <div class="card-head" style="margin-bottom:0">
         <div><div class="ct" id="ytd-ct"></div><div class="big" id="ytd-big" style="font-size:var(--fs-md);font-weight:400"></div></div>
         <div class="datepill"><button id="y-prev" aria-label="Previous year"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span id="y-label"></span><button id="y-next" aria-label="Next year"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
@@ -211,7 +216,7 @@
       <div class="ring-wrap" id="ytd-ring"></div>
       <div class="panel" id="ytd"></div>
     </div>
-    <div class="card c8 col-fill">
+    <div class="card c8 col-fill" id="vol-card">
       <div class="card-head">
         <div><div class="ct">Training volume</div><div class="big" id="vol-total"></div></div>
         <div class="tools">
@@ -421,15 +426,20 @@
 
   // ----- coming up: on phone widths it sits above Training history and starts folded; on desktop it stays in the grid -----
   (function () {
-    const card = $('coming'), toggle = $('coming-toggle'), homeParent = card.parentNode, homeNext = card.nextSibling, mq = matchMedia('(max-width: 900px)');
+    const card = $('coming'), toggle = $('coming-toggle'), homeParent = card.parentNode, homeNext = card.nextSibling, mq = matchMedia('(max-width: 900px)'), vol = $('vol-card'), ytdCard = $('ytd-card'), volHome = vol.parentNode;
     const place = () => {
       if (mq.matches) $('coming-slot').appendChild(card); else homeParent.insertBefore(card, homeNext);
-      // phone keeps the old order: Training history, then This week and next
-      const hist = $('history-group'), wk = $('week-group'); if (mq.matches) hist.after(wk); else hist.before(wk);
+      // phone order: Upcoming races, This week and next, Training history, Upcoming training (desktop: races, week, history)
+      const hist = $('history-group'), slot = $('coming-slot'), wk = $('week-group'); if (mq.matches) { slot.before(wk); slot.before(hist); } else hist.before(wk);
       toggle.disabled = !mq.matches; // not a button on desktop, where the list is always shown
+      // phones: Training volume sits right under the This week card; desktop keeps it beside the year ring
+      // and the year-to-date ring goes right under that; desktop puts both back (ring first)
+      if (mq.matches) { $('week-group').querySelector('.card').after(vol); vol.after(ytdCard); }
+      else { volHome.append(ytdCard, vol); }
+      volHome.style.display = mq.matches ? 'none' : ''; // the emptied grid would leave a gap (a hidden attribute loses to .grid-12 display)
     };
     toggle.addEventListener('click', () => { const open = card.classList.toggle('collapsed') === false; toggle.setAttribute('aria-expanded', open); });
-    mq.addEventListener('change', place); place();
+    mq.addEventListener('change', () => { place(); volume(); }); place(); // redraw: the chart is sized to its card
   })();
 
   // ----- coming up: the planned sessions in the next 7 days (races are not listed), same rows as Latest activity -----
