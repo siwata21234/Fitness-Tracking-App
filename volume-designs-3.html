@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training volume: lines by sport plus combined</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Third round for the Dashboard "Training volume" chart. Review tool only, not part of the app.
+     Takes option A (small multiples) as line charts and option C (horizontal weeks), and tries three ways to offer both. */
+  body { display: block; padding: 28px 28px 60px; max-width: 1180px; margin: 16px auto; background: rgba(244, 247, 252, .82); border-radius: 24px; } /* pale sheet so text stays readable over the photo */
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 16px; max-width: 760px; }
+  .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); }
+  .seg button { padding: 6px 16px; min-height: 34px; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .note { color: var(--muted); font-size: var(--fs-sm); }
+  .thoughts { background: #fff; border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; max-width: 900px; }
+  .thoughts h2 { font-size: var(--fs-md); margin-bottom: 6px; }
+  .thoughts p { font-size: var(--fs-sm); color: var(--text); margin-bottom: 6px; }
+  .thoughts p:last-child { margin-bottom: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 28px 24px; margin-bottom: 28px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0, 1fr); } body { padding: 20px 14px 60px; } }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 10px; }
+  .opt .card { margin-bottom: 0; padding: 18px 20px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .head .ct { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+  .head .big { font-size: 26px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .head small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .head .seg { background: rgba(120, 130, 160, .14); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .lg { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 10px; }
+  .partial { opacity: .55; }
+  svg text { font-family: inherit; }
+  .ax { font-size: 11px; fill: #5b6477; }
+  .vl { font-size: 11px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+  .sub-h { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+  .divider { border: 0; border-top: 1px solid rgba(120, 130, 160, .28); margin: 18px 0 16px; }
+
+  /* by sport: one small line chart per sport */
+  .sm { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(120, 130, 160, .22); }
+  .sm.first { border-top: 0; padding-top: 0; }
+  .sm b.t { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .sm span.s { font-size: var(--fs-xs); color: var(--muted); }
+  .smaxis { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 560px) { .sm, .smaxis { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } .sm b.t { font-size: 17px; } }
+
+  /* combined: horizontal weeks */
+  .hrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 7px 0; }
+  .hrow .wk { font-size: var(--fs-sm); color: var(--muted); }
+  .hrow .tot { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .hbar { display: flex; height: 38px; border-radius: 10px; overflow: hidden; gap: 2px; }
+  .hbar i { display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 600; color: #fff; min-width: 2px; font-variant-numeric: tabular-nums; }
+  .hbar.partial { opacity: .6; }
+</style>
+</head>
+<body>
+<h1>Training volume: lines by sport plus combined</h1>
+<p class="lead">Option A from the last round redrawn as line charts (one per sport, each on its own scale, in the style of option B's lines), together with option C's combined weeks. Below are three ways to offer both. Same sample data as the Dashboard, nothing is applied yet.</p>
+
+<div class="thoughts">
+  <h2>My recommendation: one card with a toggle (idea 1)</h2>
+  <p>Both views show the same 4 weeks. "By sport" answers whether each sport is going up or down; "Combined" answers how big the week was overall. You rarely need both at once, and the Dashboard already has a lot on it.</p>
+  <p>A toggle also matches the sport chips you already have on "This week", and keeps the card the same height as today. Open it on "By sport", since that was the part you liked most.</p>
+  <p>If you want both always visible, idea 3 (two cards side by side) works on desktop. Idea 2 (stacked in one card) is the tallest and pushes the rest of the Dashboard down, so I would skip it.</p>
+</div>
+
+<div class="top">
+  <div class="seg" id="metric" role="group" aria-label="Metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
+  <span class="note">This toggle changes all three ideas. The last week is still in progress, so it is dashed or lighter.</span>
+</div>
+
+<div id="all"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
+  const $ = id => document.getElementById(id);
+  const bs = WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4);
+  let metric = 'hrs', view = 'sport'; // view is only used by idea 1
+
+  const val = (b, sp) => metric === 'hrs' ? b.bySport[sp].min / 60 : b.bySport[sp].km * WO.MI;
+  const tot = b => ORDER.reduce((a, sp) => a + val(b, sp), 0);
+  const fmt = v => metric === 'hrs' ? fmtDur(Math.round(v * 60)) : v.toFixed(1) + ' mi';
+  const short = v => metric === 'hrs' ? (v >= 1 ? v.toFixed(1).replace('.0', '') + 'h' : Math.round(v * 60) + 'm') : Math.round(v) + '';
+  const sumOf = () => bs.reduce((a, b) => a + tot(b), 0);
+  const legend = () => '<div class="lg">' + ORDER.map(sp => `<span><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span>`).join('') + '</div>';
+  const title = () => `<div><div class="ct">Training volume</div><div class="big">${fmt(sumOf())}<small>last 4 weeks</small></div></div>`;
+  const toggle = () => `<div class="seg" role="group" aria-label="View"><button data-view="sport" aria-pressed="${view === 'sport'}">By sport</button><button data-view="all" aria-pressed="${view === 'all'}">Combined</button></div>`;
+  const card = (id, name, blurb, body) => `<div class="opt"><h2>${id}. ${name}</h2><p>${blurb}</p><section class="card">${body}</section></div>`;
+
+  // ---- by sport: a line chart per sport, each on its own scale ----
+  const SM_H = 78, SM_M = { l: 26, r: 26, t: 22, b: 8 };
+  const xAt = (i, W) => SM_M.l + (W - SM_M.l - SM_M.r) * i / 3;
+  function lineChart(sp, W) {
+    const vals = bs.map(b => val(b, sp)), mx = Math.max(...vals, 0.001), ih = SM_H - SM_M.t - SM_M.b;
+    const y = v => SM_M.t + ih - v / mx * ih, pts = vals.map((v, i) => [xAt(i, W), y(v)]);
+    const p = a => a.map(q => q.join(',')).join(' ');
+    let s = `<svg width="${W}" height="${SM_H}" role="img" aria-label="${SPORTS[sp].label} per week: ${bs.map((b, i) => b.short + ' ' + fmt(vals[i])).join(', ')}">`;
+    s += `<line x1="${SM_M.l - 6}" x2="${W - SM_M.r + 6}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(120,130,160,.28)"/>`;
+    // soft fill under the finished weeks, solid line there, dashed for the week in progress
+    s += `<polygon points="${pts[0][0]},${y(0)} ${p(pts.slice(0, 3))} ${pts[2][0]},${y(0)}" fill="var(--${sp})" opacity=".12"/>`;
+    s += `<polyline points="${p(pts.slice(0, 3))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<polyline points="${p(pts.slice(2))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" opacity=".8"/>`;
+    pts.forEach((q, i) => {
+      s += `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="${bs[i].partial ? '#fff' : 'var(--' + sp + ')'}" stroke="var(--${sp})" stroke-width="2.5"><title>${SPORTS[sp].label}, week of ${bs[i].short}: ${fmt(vals[i])}${bs[i].partial ? ' (so far)' : ''}</title></circle>`;
+      s += `<text x="${q[0]}" y="${q[1] - 9}" text-anchor="middle" class="vl">${short(vals[i])}</text>`;
+    });
+    return s + '</svg>';
+  }
+  function axis(W) {
+    return `<svg width="${W}" height="20" aria-hidden="true">${bs.map((b, i) => `<text x="${xAt(i, W)}" y="14" text-anchor="middle" class="ax">${b.short}</text>`).join('')}</svg>`;
+  }
+  function bySport() {
+    const rows = ORDER.map((sp, k) => {
+      const total = bs.reduce((a, b) => a + val(b, sp), 0);
+      return `<div class="sm${k ? '' : ' first'}"><div><span class="s"><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span><b class="t">${fmt(total)}</b><span class="s">${fmt(total / 4)} a week</span></div><div class="host" data-sp="${sp}"></div></div>`;
+    }).join('');
+    return rows + `<div class="smaxis"><span></span><div class="host" data-axis></div></div>`;
+  }
+
+  // ---- combined: horizontal stacked weeks ----
+  function combined() {
+    const mx = Math.max(...bs.map(tot));
+    return legend() + bs.map(b => {
+      const t = tot(b), segs = ORDER.filter(sp => val(b, sp) > 0).map(sp => { const v = val(b, sp); return `<i style="flex:${v};background:var(--${sp})" title="${SPORTS[sp].label}: ${fmt(v)}">${v / mx > 0.15 ? short(v) : ''}</i>`; }).join('');
+      return `<div class="hrow"><span class="wk">${b.short}${b.partial ? '<br><small>so far</small>' : ''}</span><div style="width:${Math.max(t / mx * 100, 8)}%"><div class="hbar${b.partial ? ' partial' : ''}">${segs}</div></div><span class="tot">${fmt(t)}</span></div>`;
+    }).join('');
+  }
+
+  // ---- the three ideas ----
+  const idea1 = () => card('1', 'One card, toggle between the two', 'The header toggle swaps the card body. Same height as today, one extra tap to see the other view.',
+    `<div class="head">${title()}${toggle()}</div>` + (view === 'sport' ? bySport() : combined()));
+  const idea2 = () => card('2', 'Both in one card, stacked', 'Everything visible at once, with the sport lines first and the combined weeks underneath. Tallest option.',
+    `<div class="head">${title()}</div><p class="sub-h">By sport</p>${bySport()}<hr class="divider"><p class="sub-h">All sports combined</p>${combined()}`);
+  const idea3 = () => `<div class="opt"><h2>3. Two cards side by side</h2><p>Two separate cards in one row on desktop, stacked on phones. Each keeps its own title and total.</p><div class="pair">
+    <section class="card"><div class="head"><div><div class="ct">Training volume, by sport</div><div class="big">${fmt(sumOf())}<small>last 4 weeks</small></div></div></div>${bySport()}</section>
+    <section class="card"><div class="head"><div><div class="ct">Training volume, combined</div><div class="big">${fmt(sumOf())}<small>last 4 weeks</small></div></div></div>${combined()}</section></div></div>`;
+
+  function fill() {
+    document.querySelectorAll('.host[data-sp]').forEach(h => { const W = Math.max(h.clientWidth, 160); h.innerHTML = lineChart(h.dataset.sp, W); });
+    document.querySelectorAll('.host[data-axis]').forEach(h => { h.innerHTML = axis(Math.max(h.clientWidth, 160)); });
+  }
+  function render() {
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    $('all').innerHTML = `<div class="grid2">${idea1()}${idea2()}</div>${idea3()}`;
+    fill();
+  }
+  $('metric').onclick = e => { const b = e.target.closest('button'); if (b) { metric = b.dataset.m; render(); } };
+  $('all').onclick = e => { const b = e.target.closest('button[data-view]'); if (b) { view = b.dataset.view; render(); } };
+  WO.onResize(render);
+  render();
+</script>
+</body>
+</html>

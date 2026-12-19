@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training volume: variations on tap-a-dot</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Fifth round for the Dashboard "Training volume" card, "By sport" view only (review tool, not part of the app).
+     Six variations of the tap-a-dot idea: no tinted pill, and a clear label for what the number covers. */
+  body { display: block; padding: 28px 28px 60px; max-width: 1180px; margin: 16px auto; background: rgba(244, 247, 252, .82); border-radius: 24px; } /* pale sheet so text stays readable over the photo */
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 16px; max-width: 780px; }
+  .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); }
+  .seg button { padding: 6px 16px; min-height: 34px; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .note { color: var(--muted); font-size: var(--fs-sm); }
+  .thoughts { background: #fff; border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; max-width: 900px; }
+  .thoughts h2 { font-size: var(--fs-md); margin-bottom: 6px; }
+  .thoughts p { font-size: var(--fs-sm); margin-bottom: 6px; } .thoughts p:last-child { margin-bottom: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 28px 24px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0, 1fr); } body { padding: 20px 14px 60px; } }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 10px; min-height: 40px; }
+  .opt .card { margin-bottom: 0; padding: 18px 20px; }
+  .head { margin-bottom: 14px; }
+  .head .ct { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+  .head .big { font-size: 26px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .head small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .hint { font-size: var(--fs-xs); color: var(--muted); margin-top: 10px; }
+  svg text { font-family: inherit; }
+  .ax { font-size: 11px; fill: #5b6477; }
+  .vl { font-size: 11px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+
+  .sm { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(120, 130, 160, .22); }
+  .sm.first { border-top: 0; padding-top: 0; }
+  .sm .nm { font-size: var(--fs-xs); color: var(--muted); display: block; }
+  .sm .cap { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
+  .sm .cap.wk { color: var(--c); font-weight: 700; }
+  .sm b.t { display: block; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .sm .sb { display: block; font-size: var(--fs-xs); color: var(--muted); min-height: 18px; }
+  .sm .wkline { font-size: var(--fs-xs); color: var(--muted); } .sm .wkline b { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .sm .wkline .dot { width: 8px; height: 8px; margin-right: 5px; }
+  button.back { border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-xs); color: var(--accent); cursor: pointer; min-height: 18px; text-align: left; }
+  button.back:hover { text-decoration: underline; }
+  button.back:focus-visible, button.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .tabs { display: flex; gap: 12px; margin-top: 4px; }
+  .tab { border: 0; background: none; padding: 0 0 1px; font: inherit; font-size: 11px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+  .tab.on { color: var(--text); font-weight: 700; border-bottom-color: var(--text); cursor: default; }
+  .tab.wk.on { color: var(--c); border-bottom-color: var(--c); }
+  .smaxis { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 560px) { .sm, .smaxis { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } .sm b.t { font-size: 17px; } }
+
+  .pt { cursor: pointer; outline: none; }
+  .pt:focus-visible .ring { stroke: var(--accent); stroke-width: 2; }
+  .pt:hover .dotc { r: 6; }
+  .pt.dim { opacity: .4; }
+</style>
+</head>
+<body>
+<h1>Training volume: variations on tap-a-dot</h1>
+<p class="lead">Six versions of your idea. In all of them the tinted pill around the number is gone and the selected dot only gets a thin ring. Each one makes it clearer that the number is the 4-week total by default and one week's value once you tap a dot. Tap a dot to try it, tap anywhere else to go back.</p>
+
+<div class="thoughts">
+  <h2>My recommendation: A6, caption plus a highlighted span plus a way back</h2>
+  <p>The confusion comes from the number changing with nothing saying what it now covers. A6 answers that three ways at once: a caption above the number ("Last 4 weeks", then "Week of Dec 7"), the chart itself shading what the number covers (the whole line by default, one week when selected), and a visible "Back to 4-week total" link in place of the average line. A1 is the simplest version if you want less on screen.</p>
+  <p>A4 is the safest if you never want the total to disappear: the 4-week figure stays put and the chosen week is added underneath. The trade-off is a smaller week number.</p>
+</div>
+
+<div class="top">
+  <div class="seg" id="metric" role="group" aria-label="Metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
+  <div class="seg" id="lab" role="group" aria-label="Chart labels"><button data-l="none" aria-pressed="true">No chart labels</button><button data-l="ends" aria-pressed="false">Label latest and peak</button></div>
+  <span class="note">Both switches apply to all six.</span>
+</div>
+
+<div class="grid2" id="all"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
+  const $ = id => document.getElementById(id);
+  const bs = WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4);
+  let metric = 'hrs', labels = 'none';
+
+  // same value helpers as the Dashboard card: swim in yards, bike and run in miles
+  const vv = (b, sp) => metric === 'km' ? b.bySport[sp].km * (sp === 'swim' ? WO.YD : WO.MI) : b.bySport[sp].min / 60;
+  const vmix = (b, sp) => metric === 'km' ? b.bySport[sp].km * WO.MI : b.bySport[sp].min / 60;
+  const vFmt = (v, sp) => metric === 'km' ? (sp === 'swim' ? Math.round(v).toLocaleString('en-US') + ' yd' : v.toFixed(1) + ' mi') : fmtDur(Math.round(v * 60));
+  const vShort = (v, sp) => metric === 'km' ? (sp === 'swim' && v >= 1000 ? (v / 1000).toFixed(1).replace('.0', '') + 'k' : String(Math.round(v))) : v >= 1 ? v.toFixed(1).replace('.0', '') + 'h' : Math.round(v * 60) + 'm';
+  const mixFmt = v => metric === 'km' ? v.toFixed(1) + ' mi' : fmtDur(Math.round(v * 60));
+  const weekName = b => b.partial ? b.short + ', so far' : 'Week of ' + b.short;
+
+  // cap: where the label for the number goes. back: a "back to 4-week total" link. scope: the chart shades what the number covers.
+  const VARS = {
+    A1: { name: 'Caption above the number', blurb: 'A small caption says what the number covers: "Last 4 weeks", then "Week of Dec 7" in the sport colour. No pill, no ring on the number.', cap: 'above' },
+    A2: { name: 'Caption plus a way back', blurb: 'A1, and the average line becomes a "Back to 4-week total" link while a week is selected, so the way back is visible.', cap: 'above', back: true },
+    A3: { name: 'Caption plus the chart shows the span', blurb: 'A1, and the chart shades what the number covers: the whole line by default, just one week when selected (the other dots fade).', cap: 'above', scope: true },
+    A4: { name: 'Total stays, the week is added below', blurb: 'The 4-week total never changes. Tap a dot and a second line with that week\u2019s value appears under it. Nothing is swapped.', cap: 'keep' },
+    A5: { name: 'Mini tabs: 4 weeks | that week', blurb: 'Two small text tabs above the number. "4 weeks" is active by default. Tap a dot and a second tab with the week appears and becomes active; tap "4 weeks" to go back.', cap: 'tabs' },
+    A6: { name: 'Caption + highlighted span + way back (recommended)', blurb: 'A2 and A3 together: the caption, the shaded span on the chart, and the visible link back to the total.', cap: 'above', back: true, scope: true }
+  };
+  const sel = {}; // chosen dot per variation: { sp, i }
+  let keyFocus = null;
+
+  const VH = 78, VM = { l: 26, r: 26, t: 22, b: 8 };
+  const vx = (i, W) => VM.l + (W - VM.l - VM.r) * i / 3;
+
+  function line(v, sp, W) {
+    const cfg = VARS[v], vals = bs.map(b => vv(b, sp)), mx = Math.max(...vals, 0.001), ih = VH - VM.t - VM.b;
+    const y = q => VM.t + ih - q / mx * ih, pts = vals.map((q, i) => [vx(i, W), y(q)]), p = a => a.map(q => q.join(',')).join(' ');
+    const s0 = sel[v], mine = s0 && s0.sp === sp ? s0.i : null, peak = vals.indexOf(Math.max(...vals));
+    let s = `<svg width="${W}" height="${VH}" style="overflow:visible" role="group" aria-label="${SPORTS[sp].label} per week">`;
+    if (cfg.scope) { // shade what the number on the left covers
+      const x0 = mine !== null ? pts[mine][0] - 24 : pts[0][0] - 20, x1 = mine !== null ? pts[mine][0] + 24 : pts[3][0] + 20;
+      s += `<rect x="${x0}" y="2" width="${x1 - x0}" height="${VH - 4}" rx="10" fill="var(--${sp})" opacity="${mine !== null ? .16 : .07}"/>`;
+    }
+    s += `<line x1="${VM.l - 6}" x2="${W - VM.r + 6}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(120,130,160,.28)"/>`;
+    s += `<polygon points="${pts[0][0]},${y(0)} ${p(pts.slice(0, 3))} ${pts[2][0]},${y(0)}" fill="var(--${sp})" opacity=".12"/>`;
+    s += `<polyline points="${p(pts.slice(0, 3))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<polyline points="${p(pts.slice(2))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" opacity=".8"/>`;
+    pts.forEach((q, i) => {
+      const on = mine === i, full = `${SPORTS[sp].label}, ${weekName(bs[i]).toLowerCase()}: ${vFmt(vals[i], sp)}`, dim = cfg.scope && mine !== null && !on;
+      s += `<g class="pt${dim ? ' dim' : ''}" data-v="${v}" data-sp="${sp}" data-i="${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${full}"><title>${full}</title>`;
+      if (on) s += `<circle cx="${q[0]}" cy="${q[1]}" r="10" fill="none" stroke="var(--${sp})" stroke-width="1.5" opacity=".7"/><line x1="${q[0]}" x2="${q[0]}" y1="${q[1] + 10}" y2="${y(0)}" stroke="var(--${sp})" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
+      s += `<circle cx="${q[0]}" cy="${q[1]}" r="15" fill="transparent"/>`;
+      s += `<circle class="dotc ring" cx="${q[0]}" cy="${q[1]}" r="${on ? 5.5 : 4.5}" fill="${bs[i].partial && !on ? '#fff' : 'var(--' + sp + ')'}" stroke="var(--${sp})" stroke-width="2.5"/>`;
+      if (labels === 'ends' && (i === 3 || i === peak)) s += `<text x="${q[0]}" y="${q[1] - 10}" text-anchor="middle" class="vl">${vShort(vals[i], sp)}</text>`;
+      s += '</g>';
+    });
+    return s + '</svg>';
+  }
+  const axis = W => `<svg width="${W}" height="20" aria-hidden="true">${bs.map((b, i) => `<text x="${vx(i, W)}" y="14" text-anchor="middle" class="ax">${b.short}</text>`).join('')}</svg>`;
+
+  function row(v, sp, k) {
+    const cfg = VARS[v], s0 = sel[v], picked = s0 && s0.sp === sp ? s0.i : null, b = picked !== null ? bs[picked] : null;
+    const total = bs.reduce((a, x) => a + vv(x, sp), 0), avg = vFmt(total / 4, sp) + ' a week';
+    const sty = `style="--c:var(--${sp})"`;
+    let cap, big, sub;
+    if (cfg.cap === 'above') {
+      cap = `<span class="cap${b ? ' wk' : ''}" ${sty}>${b ? weekName(b) : 'Last 4 weeks'}</span>`;
+      big = vFmt(b ? vv(b, sp) : total, sp);
+      sub = b ? (cfg.back ? '<button class="back" type="button">\u2190 4-week total</button>' : 'Average ' + avg) : avg;
+    } else if (cfg.cap === 'keep') {
+      cap = '<span class="cap">Last 4 weeks</span>';
+      big = vFmt(total, sp);
+      sub = b ? `<span class="wkline"><i class="dot" style="background:var(--${sp})"></i>${b.partial ? b.short + ', so far' : b.short}: <b>${vFmt(vv(b, sp), sp)}</b></span>` : avg;
+    } else { // tabs
+      cap = `<span class="tabs"><button class="tab${b ? '' : ' on'}" type="button">4 weeks</button>${b ? `<span class="tab wk on" ${sty}>${b.short}${b.partial ? ' so far' : ''}</span>` : ''}</span>`;
+      big = vFmt(b ? vv(b, sp) : total, sp);
+      sub = b ? 'Average ' + avg : avg;
+    }
+    return `<div class="sm${k ? '' : ' first'}"><div><span class="nm"><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span>${cap}<b class="t">${big}</b><span class="sb">${sub}</span></div><div data-host data-v="${v}" data-sp="${sp}"></div></div>`;
+  }
+  function card(v) {
+    const cfg = VARS[v], t = bs.reduce((a, b) => a + ORDER.reduce((x, sp) => x + vmix(b, sp), 0), 0);
+    return `<div class="opt"><h2>${v}. ${cfg.name}</h2><p>${cfg.blurb}</p><section class="card" data-card="${v}"><div class="head"><div class="ct">Training volume</div><div class="big">${mixFmt(t)}<small>last 4 weeks</small></div></div>${ORDER.map((sp, k) => row(v, sp, k)).join('')}<div class="smaxis"><span></span><div data-axis></div></div><div class="hint">Tap a dot. Tap anywhere else to go back.</div></section></div>`;
+  }
+
+  function render() {
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    document.querySelectorAll('#lab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === labels));
+    $('all').innerHTML = Object.keys(VARS).map(card).join('');
+    document.querySelectorAll('[data-host]').forEach(h => { h.innerHTML = line(h.dataset.v, h.dataset.sp, Math.max(h.clientWidth, 160)); });
+    document.querySelectorAll('[data-axis]').forEach(h => { h.innerHTML = axis(Math.max(h.clientWidth, 160)); });
+    if (keyFocus) { const el = document.querySelector(`.pt[data-v="${keyFocus.v}"][data-sp="${keyFocus.sp}"][data-i="${keyFocus.i}"]`); if (el) el.focus(); keyFocus = null; }
+  }
+  const clear = () => Object.keys(sel).forEach(k => delete sel[k]);
+  function pick(g, byKey) {
+    const v = g.dataset.v, sp = g.dataset.sp, i = +g.dataset.i, cur = sel[v], same = cur && cur.sp === sp && cur.i === i;
+    clear();
+    if (!same) sel[v] = { sp, i };
+    if (byKey) keyFocus = { v, sp, i };
+    render();
+  }
+  document.addEventListener('click', e => {
+    const g = e.target.closest('.pt[data-v]');
+    if (g) return pick(g, false);
+    if (e.target.closest('#metric, #lab')) return;
+    if (Object.keys(sel).length) { clear(); render(); } // anywhere else, including the back link and the "4 weeks" tab
+  });
+  document.addEventListener('keydown', e => {
+    const g = e.target.closest && e.target.closest('.pt[data-v]');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g, true); }
+    if (e.key === 'Escape' && Object.keys(sel).length) { clear(); render(); }
+  });
+  $('metric').onclick = e => { const b = e.target.closest('button'); if (b) { metric = b.dataset.m; render(); } };
+  $('lab').onclick = e => { const b = e.target.closest('button'); if (b) { labels = b.dataset.l; render(); } };
+  WO.onResize(render);
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training volume: more design ideas</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Second round of ideas for the Dashboard "Training volume" chart (round one is volume-designs.html).
+     Review tool only, not part of the app. All six use the same sample data: the last 4 weeks, split by sport. */
+  body { display: block; padding: 28px 28px 60px; max-width: 1180px; margin: 16px auto; background: rgba(244, 247, 252, .82); border-radius: 24px; } /* a pale sheet so the text stays readable over the photo background */
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 16px; max-width: 760px; }
+  .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); }
+  .seg button { padding: 6px 16px; min-height: 34px; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .note { color: var(--muted); font-size: var(--fs-sm); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 28px 24px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0, 1fr); } body { padding: 20px 14px 60px; } }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 10px; min-height: 40px; }
+  .opt .card { margin-bottom: 0; padding: 18px 20px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .head .ct { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+  .head .big { font-size: 26px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .head small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .lg { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 10px; }
+  .tabnum { font-variant-numeric: tabular-nums; }
+  .partial { opacity: .55; }
+  svg text { font-family: inherit; }
+  .ax { font-size: 11px; fill: #5b6477; } .ax.sel { fill: var(--text); font-weight: 700; }
+  .lab { font-size: 12px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* A: small multiples, one row per sport */
+  .sm { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(120, 130, 160, .22); }
+  .sm:first-of-type { border-top: 0; padding-top: 0; }
+  .sm b.t { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .sm span.s { font-size: var(--fs-xs); color: var(--muted); }
+  .minibars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; height: 84px; align-items: end; }
+  .minibars > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 3px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .minibars i { display: block; width: 100%; max-width: 46px; border-radius: 8px 8px 3px 3px; min-height: 3px; }
+  .weeklabels { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; }
+  .weeklabels > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; font-size: 11px; color: var(--muted); }
+
+  /* C: horizontal weeks */
+  .hrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 7px 0; }
+  .hrow .wk { font-size: var(--fs-sm); color: var(--muted); }
+  .hrow .tot { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .hbar { display: flex; height: 38px; border-radius: 10px; overflow: hidden; gap: 2px; }
+  .hbar i { display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 600; color: #fff; min-width: 2px; font-variant-numeric: tabular-nums; }
+  .hbar.partial { opacity: .6; }
+
+  /* E: sport tiles */
+  .split { display: flex; height: 12px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 4px 0 16px; }
+  .split i { display: block; }
+  .tiles3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 560px) { .tiles3 { grid-template-columns: minmax(0, 1fr); } }
+  .tile { background: #fff; border-radius: 14px; padding: 14px; }
+  .tile .nm { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-sm); }
+  .tile .v { font-size: 22px; font-weight: 600; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: var(--fs-xs); color: var(--muted); }
+  .pillt { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; margin-top: 8px; }
+  .pillt.up { background: #d9f7be; color: #2b6a0c; } .pillt.down { background: #ffe1d6; color: #9a3412; } .pillt.flat { background: rgba(120, 130, 160, .16); color: var(--muted); }
+  .tbars { display: flex; align-items: flex-end; gap: 5px; height: 36px; margin-top: 10px; }
+  .tbars i { flex: 1; border-radius: 4px 4px 2px 2px; min-height: 3px; }
+
+  /* F: ring plus weekly columns */
+  .ringrow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: center; }
+  @media (max-width: 560px) { .ringrow { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+  .ringwrap { position: relative; width: 180px; height: 180px; }
+  .ringin { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ringin b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; } .ringin span { font-size: var(--fs-xs); color: var(--muted); }
+  .share { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-sm); padding: 6px 0; font-variant-numeric: tabular-nums; }
+  .share em { font-style: normal; color: var(--muted); }
+  .cols4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; height: 110px; align-items: end; margin-top: 10px; }
+  .cols4 > div { display: flex; flex-direction: column-reverse; height: 100%; justify-content: flex-start; gap: 1px; }
+  .cols4 i { display: block; width: 100%; border-radius: 3px; }
+  .cols4 i:last-child { border-radius: 8px 8px 3px 3px; }
+  .cols4lab { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Training volume: more design ideas</h1>
+<p class="lead">Six different ways to show the last 4 weeks by sport. The bars in the Dashboard mix everything into one stack, so the question each idea tries to answer is different: how is each sport trending, how do sports compare, where does my time go. Same data in all of them, nothing is applied yet.</p>
+<div class="top">
+  <div class="seg" id="metric" role="group" aria-label="Metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
+  <span class="note">The toggle changes all six. The last week is still in progress, so its bar is shown lighter.</span>
+</div>
+
+<div class="grid2" id="all"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
+  const $ = id => document.getElementById(id);
+  const start = addDays(WO.weekStart(TODAY), -21);
+  const bs = WO.buckets('week', start, 4), prev = WO.buckets('week', addDays(start, -28), 4);
+  let metric = 'hrs';
+
+  // value of one sport in one week, in the unit on screen (hours, or miles)
+  const val = (b, sp) => metric === 'hrs' ? b.bySport[sp].min / 60 : b.bySport[sp].km * WO.MI;
+  const tot = b => ORDER.reduce((a, sp) => a + val(b, sp), 0);
+  const fmt = v => metric === 'hrs' ? fmtDur(Math.round(v * 60)) : v.toFixed(1) + ' mi';
+  const short = v => metric === 'hrs' ? (v >= 1 ? v.toFixed(1).replace('.0', '') + 'h' : Math.round(v * 60) + 'm') : Math.round(v) + '';
+  const niceStep = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; };
+  const wkLabel = (b, i) => b.short + (b.partial ? '' : '');
+  const legend = () => '<div class="lg">' + ORDER.map(sp => `<span><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span>`).join('') + '</div>';
+  const sumOf = () => bs.reduce((a, b) => a + tot(b), 0);
+  const head = (title) => `<div class="head"><div><div class="ct">Training volume</div><div class="big">${fmt(sumOf())}<small>last 4 weeks</small></div></div></div>`;
+  const card = (id, name, blurb, body) => `<div class="opt"><h2>${id}. ${name}</h2><p>${blurb}</p><section class="card">${body}</section></div>`;
+
+  // ---- A: one small chart per sport, each on its own scale ----
+  function A() {
+    const rows = ORDER.map(sp => {
+      const vals = bs.map(b => val(b, sp)), mx = Math.max(...vals, 0.001), total = vals.reduce((a, v) => a + v, 0);
+      const bars = bs.map((b, i) => `<div title="${SPORTS[sp].label}, week of ${b.short}: ${fmt(vals[i])}${b.partial ? ' (so far)' : ''}">${short(vals[i])}<i class="${b.partial ? 'partial' : ''}" style="height:${Math.max(vals[i] / mx * 62, 3)}px;background:var(--${sp})"></i></div>`).join('');
+      return `<div class="sm"><div><span class="s"><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span><b class="t">${fmt(total)}</b><span class="s">${fmt(total / 4)} a week</span></div><div class="minibars">${bars}</div></div>`;
+    }).join('');
+    const labels = `<div class="weeklabels"><span></span><div>${bs.map(b => `<span>${b.short}</span>`).join('')}</div></div>`;
+    return card('A', 'Small multiples', 'One mini chart per sport, each on its own scale. Easiest way to see whether bike, run or swim is trending up or down, even when swim is tiny next to bike.', head() + rows + labels);
+  }
+
+  // ---- B: one line per sport ----
+  function B(host) {
+    const W = Math.max(host.clientWidth, 300), H = 250, m = { l: 40, r: 70, t: 16, b: 28 };
+    const all = ORDER.flatMap(sp => bs.map(b => val(b, sp))), step = niceStep(Math.max(...all, 0.5) / 4), top = step * Math.ceil(Math.max(...all, 0.5) / step - 1e-9);
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, x = i => m.l + 24 + (iw - 48) * i / 3, y = v => m.t + ih - v / top * ih;
+    let s = `<svg width="${W}" height="${H}" role="img" aria-label="Volume per sport, last 4 weeks">`;
+    for (let v = 0; v <= top + 1e-9; v += step) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(120,130,160,.25)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" class="ax">${short(v)}</text>`;
+    bs.forEach((b, i) => s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="ax">${b.short}</text>`);
+    ORDER.forEach(sp => {
+      const pts = bs.map((b, i) => `${x(i)},${y(val(b, sp))}`);
+      s += `<polyline points="${pts.slice(0, 3).join(' ')}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s += `<polyline points="${pts.slice(2).join(' ')}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" opacity=".8"/>`; // last week is not finished
+      bs.forEach((b, i) => s += `<circle cx="${x(i)}" cy="${y(val(b, sp))}" r="5" fill="${b.partial ? '#fff' : 'var(--' + sp + ')'}" stroke="var(--${sp})" stroke-width="2.5"><title>${SPORTS[sp].label}, week of ${b.short}: ${fmt(val(b, sp))}</title></circle>`);
+    });
+    // sport names at the right end, nudged apart so they never overlap
+    const ends = ORDER.map(sp => ({ sp, y: y(val(bs[3], sp)) })).sort((a, b) => a.y - b.y);
+    ends.forEach((e, i) => { if (i && e.y < ends[i - 1].y + 15) e.y = ends[i - 1].y + 15; });
+    ends.forEach(e => s += `<text x="${x(3) + 16}" y="${e.y + 4}" class="lab" style="fill:var(--${e.sp})">${SPORTS[e.sp].label}</text>`);
+    return s + '</svg>';
+  }
+  const Bcard = () => card('B', 'Lines, one per sport', 'Three lines on one scale. Good for comparing sports against each other and spotting crossovers. The dashed part and hollow dot mark the week still in progress.', head() + legend() + '<div id="b-host"></div>');
+
+  // ---- C: horizontal stacked weeks ----
+  function C() {
+    const mx = Math.max(...bs.map(tot));
+    const rows = bs.map(b => {
+      const t = tot(b), segs = ORDER.filter(sp => val(b, sp) > 0).map(sp => { const v = val(b, sp); return `<i style="flex:${v};background:var(--${sp})" title="${SPORTS[sp].label}: ${fmt(v)}">${v / t > 0.14 ? short(v) : ''}</i>`; }).join('');
+      return `<div class="hrow"><span class="wk">${b.short}${b.partial ? '<br><small>so far</small>' : ''}</span><div style="width:${Math.max(t / mx * 100, 8)}%"><div class="hbar${b.partial ? ' partial' : ''}">${segs}</div></div><span class="tot">${fmt(t)}</span></div>`;
+    }).join('');
+    return card('C', 'Horizontal weeks', 'Weeks as rows. Bar length is the weekly total, the numbers sit inside each sport, so you can read every value without hovering. Reads well on a phone.', head() + legend() + rows);
+  }
+
+  // ---- D: grouped bars ----
+  function D(host) {
+    const W = Math.max(host.clientWidth, 300), H = 250, m = { l: 40, r: 10, t: 24, b: 28 };
+    const all = ORDER.flatMap(sp => bs.map(b => val(b, sp))), step = niceStep(Math.max(...all, 0.5) / 4), top = step * Math.ceil(Math.max(...all, 0.5) / step - 1e-9);
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, gw = iw / 4, bw = Math.min(26, gw / 4.2), y = v => m.t + ih - v / top * ih;
+    let s = `<svg width="${W}" height="${H}" role="img" aria-label="Volume per sport per week">`;
+    for (let v = 0; v <= top + 1e-9; v += step) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(120,130,160,.25)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" class="ax">${short(v)}</text>`;
+    bs.forEach((b, i) => {
+      const cx = m.l + gw * (i + 0.5);
+      ORDER.forEach((sp, k) => {
+        const v = val(b, sp), h = Math.max(y(0) - y(v), 2), x0 = cx + (k - 1) * (bw + 4) - bw / 2;
+        s += `<rect x="${x0}" y="${y(0) - h}" width="${bw}" height="${h}" rx="6" fill="var(--${sp})" opacity="${b.partial ? .55 : 1}"><title>${SPORTS[sp].label}, week of ${b.short}: ${fmt(v)}</title></rect>`;
+        if (v > 0 && bw >= 20) s += `<text x="${x0 + bw / 2}" y="${y(0) - h - 5}" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--text)">${short(v)}</text>`;
+      });
+      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" class="ax">${b.short}</text>`;
+    });
+    return s + '</svg>';
+  }
+  const Dcard = () => card('D', 'Grouped bars', 'Side-by-side bars per week instead of a stack, so every sport starts from the same baseline and can be compared directly. Loses the weekly total.', head() + legend() + '<div id="d-host"></div>');
+
+  // ---- E: sport tiles with trend ----
+  function E() {
+    const split = ORDER.map(sp => `<i style="flex:${Math.max(bs.reduce((a, b) => a + val(b, sp), 0), 0.001)};background:var(--${sp})"></i>`).join('');
+    const tiles = ORDER.map(sp => {
+      const vals = bs.map(b => val(b, sp)), total = vals.reduce((a, v) => a + v, 0), before = prev.reduce((a, b) => a + val(b, sp), 0), mx = Math.max(...vals, 0.001);
+      const d = before ? (total - before) / before * 100 : 0, cls = Math.abs(d) < 2 ? 'flat' : d > 0 ? 'up' : 'down';
+      const share = sumOf() ? Math.round(total / sumOf() * 100) : 0;
+      return `<div class="tile"><div class="nm"><i class="dot" style="background:var(--${sp});margin:0"></i>${SPORTS[sp].label}<span style="margin-left:auto;font-weight:400;color:var(--muted)">${share}%</span></div>
+        <div class="v">${fmt(total)}</div><div class="sub">${fmt(total / 4)} a week</div>
+        <span class="pillt ${cls}">${d > 0 ? '+' : ''}${Math.round(d)}% vs prior 4 weeks</span>
+        <div class="tbars">${vals.map((v, i) => `<i class="${bs[i].partial ? 'partial' : ''}" style="height:${Math.max(v / mx * 100, 6)}%;background:var(--${sp})" title="Week of ${bs[i].short}: ${fmt(v)}"></i>`).join('')}</div></div>`;
+    }).join('');
+    return card('E', 'Sport tiles with trend', 'A summary tile per sport: 4-week total, share of time, weekly average and change against the 4 weeks before, with a tiny bar for each week. Answers "how am I doing" at a glance.', head() + `<div class="split">${split}</div><div class="tiles3">${tiles}</div>`);
+  }
+
+  // ---- F: ring plus weekly columns ----
+  function F() {
+    const size = 180, stroke = 22, r = (size - stroke) / 2, C = 2 * Math.PI * r, gap = 0.012;
+    const totals = ORDER.map(sp => bs.reduce((a, b) => a + val(b, sp), 0));
+    let at = 0, arcs = '';
+    ORDER.forEach((sp, k) => { const f = totals[k] / sumOf(); arcs += `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--${sp})" stroke-width="${stroke}" stroke-dasharray="${Math.max(f - gap, 0.001) * C} ${C}" stroke-dashoffset="${-at * C}" transform="rotate(-90 ${size / 2} ${size / 2})"/>`; at += f; });
+    const ring = `<div class="ringwrap"><svg width="${size}" height="${size}" role="img" aria-label="Share of volume by sport"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(120,130,160,.16)" stroke-width="${stroke}"/>${arcs}</svg><div class="ringin"><div><b>${fmt(sumOf())}</b><span>4 weeks</span></div></div></div>`;
+    const list = ORDER.map((sp, k) => `<div class="share"><span><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span><span>${fmt(totals[k])} <em>${Math.round(totals[k] / sumOf() * 100)}%</em></span></div>`).join('');
+    const mx = Math.max(...bs.map(tot));
+    const cols = bs.map(b => `<div title="Week of ${b.short}: ${fmt(tot(b))}"><span style="display:none"></span>${ORDER.map(sp => `<i class="${b.partial ? 'partial' : ''}" style="height:${val(b, sp) / mx * 100}%;background:var(--${sp})"></i>`).join('')}</div>`).join('');
+    return card('F', 'Ring plus weekly columns', 'The ring answers where the time went over the whole month; the small columns underneath keep the week-to-week shape. Closest to the Dashboard\u2019s year-so-far ring.', head() +
+      `<div class="ringrow"><div>${ring}</div><div>${list}<div class="cols4">${cols}</div><div class="cols4lab">${bs.map(b => `<span>${b.short}</span>`).join('')}</div></div></div>`);
+  }
+
+  function render() {
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    $('all').innerHTML = A() + Bcard() + C() + Dcard() + E() + F();
+    $('b-host').innerHTML = B($('b-host')); $('d-host').innerHTML = D($('d-host'));
+  }
+  $('metric').onclick = e => { const b = e.target.closest('button'); if (b) { metric = b.dataset.m; render(); } };
+  WO.onResize(render);
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training volume: showing each dot's value</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/app.css">
+<style>
+  /* Fourth round for the Dashboard "Training volume" card, "By sport" view only (review tool, not part of the app).
+     The always-on number above every dot is noisy, so these are six other ways to show a dot's value. */
+  body { display: block; padding: 28px 28px 60px; max-width: 1180px; margin: 16px auto; background: rgba(244, 247, 252, .82); border-radius: 24px; } /* pale sheet so text stays readable over the photo */
+  h1 { font-size: var(--fs-xl); margin-bottom: 4px; }
+  .lead { color: var(--muted); margin-bottom: 16px; max-width: 780px; }
+  .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); }
+  .seg button { padding: 6px 16px; min-height: 34px; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .note { color: var(--muted); font-size: var(--fs-sm); }
+  .thoughts { background: #fff; border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; max-width: 900px; }
+  .thoughts h2 { font-size: var(--fs-md); margin-bottom: 6px; }
+  .thoughts p { font-size: var(--fs-sm); margin-bottom: 6px; } .thoughts p:last-child { margin-bottom: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 28px 24px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0, 1fr); } body { padding: 20px 14px 60px; } }
+  .opt > h2 { font-size: var(--fs-md); margin-bottom: 2px; }
+  .opt > p { color: var(--muted); font-size: var(--fs-sm); margin-bottom: 10px; min-height: 40px; }
+  .opt .card { margin-bottom: 0; padding: 18px 20px; }
+  .head { margin-bottom: 14px; }
+  .head .ct { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
+  .head .big { font-size: 26px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .head small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .hint { font-size: var(--fs-xs); color: var(--muted); margin-top: 10px; }
+  svg text { font-family: inherit; }
+  .ax { font-size: 11px; fill: #5b6477; }
+  .vl { font-size: 11px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+  .vl.muted { font-weight: 600; fill: #5b6477; }
+
+  .sm { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(120, 130, 160, .22); }
+  .sm.first { border-top: 0; padding-top: 0; }
+  .sm .nm { font-size: var(--fs-xs); color: var(--muted); display: block; }
+  .sm b.t { display: inline-block; font-size: 20px; font-variant-numeric: tabular-nums; border-radius: 8px; padding: 0 6px; margin-left: -6px; transition: background .12s; }
+  .sm b.t.picked { background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .sm .sb { display: block; font-size: var(--fs-xs); color: var(--muted); }
+  .smaxis { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 560px) { .sm, .smaxis { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } .sm b.t { font-size: 17px; } }
+
+  .pt { cursor: pointer; outline: none; }
+  .pt:focus-visible .ring { stroke: var(--accent); stroke-width: 2; }
+  .pt .bub { opacity: 0; pointer-events: none; transition: opacity .1s; }
+  .pt:hover .bub, .pt:focus-visible .bub, .pt.on .bub { opacity: 1; }
+  .pt:hover .dotc { r: 6; }
+</style>
+</head>
+<body>
+<h1>Training volume: showing each dot's value</h1>
+<p class="lead">Only the "By sport" view is shown. The always-visible number above every dot is replaced in each idea below. Idea A is yours: tap a dot and the figure on the left becomes that week's value, tap anywhere else and it goes back to the 4-week total. All six are live, so try them. Same sample data as the Dashboard (swim in yards), nothing is applied yet.</p>
+
+<div class="thoughts">
+  <h2>My recommendation: F, your idea plus two default labels</h2>
+  <p>Your idea (A) is a good fit for a phone: it needs no hover, and the number appears in the same place your eye already reads totals. Its one weakness is that with no labels at all, the chart shows a shape but no numbers until someone taps. F fixes that by labelling only the latest week and the peak week, the two numbers that give the chart its scale. Everything else is one tap away.</p>
+  <p>E is the one to consider if you want to compare sports for the same week: one tap switches all three rows (and the header total) to that week. It is a bigger change in behaviour, so I would try F first.</p>
+</div>
+
+<div class="top">
+  <div class="seg" id="metric" role="group" aria-label="Metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
+  <span class="note">Changes all six. Dashed line and hollow dot mark the week still in progress.</span>
+</div>
+
+<div class="grid2" id="all"></div>
+
+<script src="shared/data.js"></script>
+<script src="shared/plan.js"></script>
+<script src="shared/charts.js"></script>
+<script src="shared/shell.js"></script>
+<script>
+  const { ORDER, SPORTS, TODAY, addDays, fmtDur } = WO;
+  const $ = id => document.getElementById(id);
+  const bs = WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4);
+  let metric = 'hrs';
+
+  // same value helpers as the Dashboard card: swim in yards, bike and run in miles
+  const vv = (b, sp) => metric === 'km' ? b.bySport[sp].km * (sp === 'swim' ? WO.YD : WO.MI) : b.bySport[sp].min / 60;
+  const vmix = (b, sp) => metric === 'km' ? b.bySport[sp].km * WO.MI : b.bySport[sp].min / 60;
+  const vFmt = (v, sp) => metric === 'km' ? (sp === 'swim' ? Math.round(v).toLocaleString('en-US') + ' yd' : v.toFixed(1) + ' mi') : fmtDur(Math.round(v * 60));
+  const vShort = (v, sp) => metric === 'km' ? (sp === 'swim' && v >= 1000 ? (v / 1000).toFixed(1).replace('.0', '') + 'k' : String(Math.round(v))) : v >= 1 ? v.toFixed(1).replace('.0', '') + 'h' : Math.round(v * 60) + 'm';
+  const mixFmt = v => metric === 'km' ? v.toFixed(1) + ' mi' : fmtDur(Math.round(v * 60));
+  const weekName = b => b.partial ? b.short + ', so far' : 'Week of ' + b.short;
+
+  // one config per idea: what is printed on the chart, and what a tap does
+  const IDEAS = {
+    A: { name: 'Your idea: tap a dot, the total becomes that week', blurb: 'No labels on the chart. Tap a dot and that row\u2019s total on the left becomes the week\u2019s value. Tap anywhere else and it returns to the 4-week total.', select: 'row', labels: 'none', hint: 'Tap a dot. Tap anywhere else to go back.' },
+    B: { name: 'Pop-up bubble', blurb: 'No labels on the chart. Hover (or tap) a dot to see a small bubble with the value. The left side never changes.', select: 'bubble', labels: 'none', bubble: true, hint: 'Hover or tap a dot.' },
+    C: { name: 'Values in a strip under the line', blurb: 'The numbers move out of the chart into a quiet row under each line, lined up with the dots. Always visible, nothing to tap.', select: null, labels: 'none', strip: true },
+    D: { name: 'Label only the latest and the peak', blurb: 'Just two numbers on the chart: the week still in progress and the best week. They also tell you the scale of the line. The rest is a tooltip.', select: null, labels: 'ends' },
+    E: { name: 'Tap a week, every sport switches', blurb: 'Tap any dot and all three rows (and the header total) switch to that week, with the week highlighted across the card. Good for comparing sports in one week.', select: 'all', labels: 'none', hint: 'Tap a dot. Tap anywhere else to go back.' },
+    F: { name: 'Your idea plus two default labels (recommended)', blurb: 'Idea A, with the latest and peak weeks already labelled so the chart is never number-less. Tap any dot for its week.', select: 'row', labels: 'ends', hint: 'Tap a dot. Tap anywhere else to go back.' }
+  };
+  const sel = {}; // chosen dot per idea: { sp, i } for rows and bubbles, { i } for "all"
+  let keyFocus = null;
+
+  const VH = c => 78 + (IDEAS[c].strip ? 16 : 0), VM = c => ({ l: 26, r: 26, t: IDEAS[c].bubble ? 30 : 22, b: IDEAS[c].strip ? 22 : 8 });
+  const vx = (c, i, W) => { const m = VM(c); return m.l + (W - m.l - m.r) * i / 3; };
+
+  function line(c, sp, W) {
+    const cfg = IDEAS[c], m = VM(c), H = VH(c), vals = bs.map(b => vv(b, sp)), mx = Math.max(...vals, 0.001), ih = H - m.t - m.b;
+    const y = v => m.t + ih - v / mx * ih, pts = vals.map((v, i) => [vx(c, i, W), y(v)]), p = a => a.map(q => q.join(',')).join(' ');
+    const s0 = sel[c], peak = vals.indexOf(Math.max(...vals));
+    const isSel = i => s0 && (cfg.select === 'all' ? s0.i === i : s0.sp === sp && s0.i === i);
+    let s = `<svg width="${W}" height="${H}" style="overflow:visible" role="group" aria-label="${SPORTS[sp].label} per week">`;
+    if (cfg.select === 'all' && s0) s += `<rect x="${pts[s0.i][0] - 26}" y="2" width="52" height="${H - 4}" rx="10" fill="var(--accent)" opacity=".09"/>`;
+    s += `<line x1="${m.l - 6}" x2="${W - m.r + 6}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(120,130,160,.28)"/>`;
+    s += `<polygon points="${pts[0][0]},${y(0)} ${p(pts.slice(0, 3))} ${pts[2][0]},${y(0)}" fill="var(--${sp})" opacity=".12"/>`;
+    s += `<polyline points="${p(pts.slice(0, 3))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<polyline points="${p(pts.slice(2))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" opacity=".8"/>`;
+    pts.forEach((q, i) => {
+      const on = isSel(i), full = `${SPORTS[sp].label}, ${weekName(bs[i]).toLowerCase()}: ${vFmt(vals[i], sp)}`;
+      const interactive = cfg.select;
+      s += `<g class="pt${on ? ' on' : ''}" ${interactive ? `data-c="${c}" data-sp="${sp}" data-i="${i}" tabindex="0" role="button" aria-pressed="${!!on}"` : ''} aria-label="${full}">`;
+      s += `<title>${full}</title>`;
+      if (on) s += `<circle cx="${q[0]}" cy="${q[1]}" r="11" fill="var(--${sp})" opacity=".2"/><line x1="${q[0]}" x2="${q[0]}" y1="${q[1]}" y2="${y(0)}" stroke="var(--${sp})" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/>`;
+      s += `<circle class="hit" cx="${q[0]}" cy="${q[1]}" r="15" fill="transparent"/>`;
+      s += `<circle class="dotc ring" cx="${q[0]}" cy="${q[1]}" r="${on ? 6.5 : 4.5}" fill="${bs[i].partial && !on ? '#fff' : 'var(--' + sp + ')'}" stroke="var(--${sp})" stroke-width="2.5"/>`;
+      if (cfg.labels === 'ends' && (i === 3 || i === peak)) s += `<text x="${q[0]}" y="${q[1] - 10}" text-anchor="middle" class="vl">${vShort(vals[i], sp)}</text>`;
+      if (cfg.strip) s += `<text x="${q[0]}" y="${H - 4}" text-anchor="middle" class="vl muted">${vShort(vals[i], sp)}</text>`;
+      if (cfg.bubble) {
+        const label = vFmt(vals[i], sp), w = label.length * 6.6 + 16;
+        s += `<g class="bub"><rect x="${q[0] - w / 2}" y="${q[1] - 33}" width="${w}" height="22" rx="7" fill="#1f2937"/><path d="M${q[0] - 5} ${q[1] - 11} l5 6 l5 -6z" fill="#1f2937"/><text x="${q[0]}" y="${q[1] - 18}" text-anchor="middle" style="font-size:12px;font-weight:600;fill:#fff">${label}</text></g>`;
+      }
+      s += '</g>';
+    });
+    return s + '</svg>';
+  }
+  const axis = (c, W) => `<svg width="${W}" height="20" aria-hidden="true">${bs.map((b, i) => `<text x="${vx(c, i, W)}" y="14" text-anchor="middle" class="ax">${b.short}</text>`).join('')}</svg>`;
+
+  function header(c) {
+    const s0 = sel[c], all = IDEAS[c].select === 'all' && s0;
+    const t = all ? ORDER.reduce((a, sp) => a + vmix(bs[s0.i], sp), 0) : bs.reduce((a, b) => a + ORDER.reduce((x, sp) => x + vmix(b, sp), 0), 0);
+    return `<div class="head"><div class="ct">Training volume</div><div class="big">${mixFmt(t)}<small>${all ? weekName(bs[s0.i]) : 'last 4 weeks'}</small></div></div>`;
+  }
+  function row(c, sp, k) {
+    const cfg = IDEAS[c], s0 = sel[c];
+    const picked = !s0 ? null : cfg.select === 'row' ? (s0.sp === sp ? s0.i : null) : cfg.select === 'all' ? s0.i : null;
+    const total = bs.reduce((a, b) => a + vv(b, sp), 0);
+    const big = picked !== null ? vFmt(vv(bs[picked], sp), sp) : vFmt(total, sp);
+    const sub = picked !== null ? weekName(bs[picked]) : vFmt(total / 4, sp) + ' a week';
+    return `<div class="sm${k ? '' : ' first'}"><div><span class="nm"><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span><b class="t${picked !== null ? ' picked' : ''}" style="--c:var(--${sp})">${big}</b><span class="sb">${sub}</span></div><div data-host data-c="${c}" data-sp="${sp}"></div></div>`;
+  }
+  function card(c) {
+    const cfg = IDEAS[c];
+    return `<div class="opt"><h2>${c}. ${cfg.name}</h2><p>${cfg.blurb}</p><section class="card" data-card="${c}">${header(c)}${ORDER.map((sp, k) => row(c, sp, k)).join('')}<div class="smaxis"><span></span><div data-axis="${c}"></div></div>${cfg.hint ? `<div class="hint">${cfg.hint}</div>` : ''}</section></div>`;
+  }
+
+  function render() {
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    $('all').innerHTML = Object.keys(IDEAS).map(card).join('');
+    document.querySelectorAll('[data-host]').forEach(h => { h.innerHTML = line(h.dataset.c, h.dataset.sp, Math.max(h.clientWidth, 160)); });
+    document.querySelectorAll('[data-axis]').forEach(h => { h.innerHTML = axis(h.dataset.axis, Math.max(h.clientWidth, 160)); });
+    if (keyFocus) { const el = document.querySelector(`.pt[data-c="${keyFocus.c}"][data-sp="${keyFocus.sp}"][data-i="${keyFocus.i}"]`); if (el) el.focus(); keyFocus = null; }
+  }
+
+  // tap a dot: pick it (tapping the same dot again, or anywhere else, goes back to the totals)
+  function pick(g, byKey) {
+    const c = g.dataset.c, i = +g.dataset.i, sp = g.dataset.sp, cur = sel[c];
+    const same = cur && cur.i === i && (IDEAS[c].select === 'all' || cur.sp === sp);
+    Object.keys(sel).forEach(k => delete sel[k]);
+    if (!same) sel[c] = IDEAS[c].select === 'all' ? { i } : { sp, i };
+    if (byKey) keyFocus = { c, sp, i };
+    render();
+  }
+  document.addEventListener('click', e => {
+    const g = e.target.closest('.pt[data-c]');
+    if (g) return pick(g, false);
+    if (e.target.closest('#metric')) return;
+    if (Object.keys(sel).length) { Object.keys(sel).forEach(k => delete sel[k]); render(); }
+  });
+  document.addEventListener('keydown', e => {
+    const g = e.target.closest && e.target.closest('.pt[data-c]');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g, true); }
+    if (e.key === 'Escape' && Object.keys(sel).length) { Object.keys(sel).forEach(k => delete sel[k]); render(); }
+  });
+  $('metric').onclick = e => { const b = e.target.closest('button'); if (b) { metric = b.dataset.m; render(); } };
+  WO.onResize(render);
+  render();
+</script>
+</body>
+</html>

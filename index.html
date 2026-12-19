@@ -46,14 +46,17 @@
   .group { margin-top: var(--s8); }
   .group > h2 { font-size: var(--fs-lg); font-weight: 600; margin: 0 var(--s2) var(--s3); }
   #heat { margin-bottom: 0; }
-  .wbars { display: flex; gap: var(--s2); }
-  .wcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s2); font-size: var(--fs-xs); color: var(--muted); min-width: 0; }
-  .wtrack { position: relative; width: 100%; height: 168px; background: var(--track); border-radius: var(--r-md); overflow: hidden; }
-  .wcol { cursor: pointer; outline: none; }
-  .wcol:focus-visible .wtrack, .wcol.sel .wtrack { box-shadow: 0 0 0 2px var(--accent); }
-  .wstack { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; gap: 1px; border-radius: var(--r-md); overflow: hidden; min-height: 6px; }
-  .wstack i { display: block; min-height: 3px; }
-  .wstack.plan { border: 2px dashed var(--accent); gap: 0; background: #fff; }
+  /* This week: sport filter chips above a line chart of hours per day */
+  .wk-filter { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s3); }
+  .wk-filter button { --c: var(--accent); display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 4px 12px; min-height: 32px; font: inherit; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); cursor: pointer; }
+  .wk-filter button[aria-pressed="true"] { border-color: var(--c); color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--c) 10%, #fff); }
+  .wk-filter button svg { color: var(--c); }
+  .wk-filter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #wk .col .cur { stroke: var(--text); stroke-opacity: .35; stroke-width: 1.5; opacity: 0; pointer-events: none; }
+  #wk .col .halo { opacity: 0; pointer-events: none; }
+  #wk .col.on .cur { opacity: 1; } #wk .col.on .halo { opacity: .2; }
+  #wk .col:hover .hit { fill: transparent; }
+  #wk .col:focus-visible .hit { stroke: var(--accent); stroke-width: 2; rx: 8; }
   #wk-panel { position: relative; }
   .wk-tip { position: absolute; z-index: 3; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(22, 24, 29, .16); padding: var(--s3) var(--s4); font-size: var(--fs-xs); width: 190px; opacity: 0; transition: opacity .12s; }
   .wk-tip.on { opacity: 1; }
@@ -63,12 +66,37 @@
   .wk-tip-row .dot { margin-top: 5px; flex: none; }
   .wk-tip-row b { display: block; font-weight: 600; font-size: var(--fs-sm); } .wk-tip-row em { font-style: normal; color: var(--muted); }
   .wk-tip-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line-soft); margin-top: var(--s2); padding-top: var(--s2); color: var(--muted); } .wk-tip-total b { color: var(--text); }
-  .wcol.today { color: var(--text); font-weight: 700; }
 
-  /* the chart fills whatever height the card gets from the row, never shorter than 250px */
-  .vol-panel { flex: 1; display: flex; flex-direction: column; }
-  .vol-wrap { position: relative; flex: 1; min-height: 250px; }
-  #vol { position: absolute; inset: 0; }
+  /* Training volume: last 4 weeks, "By sport" (a line chart per sport) or "Combined" (stacked weeks).
+     The panel keeps one minimum height so the card does not jump when the view changes. */
+  .vol-panel { flex: 1; display: flex; flex-direction: column; min-height: 383px; }
+  .vol { flex: 1; display: flex; flex-direction: column; }
+  .vol.all { justify-content: space-evenly; }
+  .v-sm { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--s3); align-items: center; padding: var(--s3) 0; border-top: 1px solid var(--line-soft); flex: 1; }
+  .v-sm:first-child { border-top: 0; padding-top: 0; }
+  .v-sm b { display: block; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+  .v-sm span { font-size: var(--fs-xs); color: var(--muted); }
+  .v-sm .dot { margin-right: var(--s2); }
+  .v-axis { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--s3); }
+  .vol svg text { font-family: inherit; }
+  .v-ax { font-size: 11px; fill: var(--muted); }
+  /* a caption says what the big number covers; a tapped dot swaps it to that week, with a link back */
+  .v-sm .v-cap { display: block; font-size: 11px; line-height: 1.3; margin-top: 4px; }
+  .v-sm .v-cap.wk { color: var(--c); font-weight: 700; }
+  .v-sm .v-sub { display: block; min-height: 18px; }
+  button.v-back { border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-xs); color: var(--accent); cursor: pointer; min-height: 18px; text-align: left; }
+  button.v-back:hover { text-decoration: underline; }
+  button.v-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .v-pt { cursor: pointer; outline: none; }
+  .v-pt:focus-visible .v-ring { stroke: var(--accent); stroke-width: 2; }
+  .v-pt:hover .v-dot { r: 6; }
+  .v-wk { display: grid; grid-template-columns: 64px minmax(0, 1fr) 70px; gap: var(--s3); align-items: center; padding: var(--s2) 0; }
+  .v-wk > span:first-child { font-size: var(--fs-sm); color: var(--muted); }
+  .v-wk .tot { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .v-bar { display: flex; height: 38px; border-radius: 10px; overflow: hidden; gap: 2px; }
+  .v-bar i { display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 600; color: #fff; min-width: 2px; font-variant-numeric: tabular-nums; }
+  .v-bar.partial { opacity: .6; }
+  @media (max-width: 560px) { .v-sm, .v-axis { grid-template-columns: 96px minmax(0, 1fr); gap: var(--s2); } .v-sm b { font-size: var(--fs-md); } .v-wk { grid-template-columns: 52px minmax(0, 1fr) 60px; gap: var(--s2); } }
   .route { width: 100%; height: 140px; display: block; }
   .mini { display: flex; justify-content: space-between; gap: var(--s2); margin-top: var(--s3); }
   .mini div { font-size: var(--fs-xs); color: var(--muted); } .mini b { display: block; font-size: var(--fs-md); color: var(--text); font-variant-numeric: tabular-nums; }
@@ -154,7 +182,7 @@
         <div><div class="ct">This week</div><div class="big" id="wk-total"></div></div>
         <div class="datepill"><button id="w-prev" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></svg></button><span id="w-label"></span><button id="w-next" aria-label="Next week"><svg viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg></button></div>
       </div>
-      <div class="panel" id="wk-panel"><div id="wk-legend" style="margin-bottom:12px"></div><div class="wbars" id="wk"></div><div class="wk-tip" id="wk-tip" role="status"></div></div>
+      <div class="panel" id="wk-panel"><div class="wk-filter" id="wk-filter" role="group" aria-label="Show hours for"></div><div id="wk"></div><div class="wk-tip" id="wk-tip" role="status"></div></div>
     </div>
     <div class="card c3 col-fill">
       <div class="ct">Latest activity</div>
@@ -187,11 +215,11 @@
       <div class="card-head">
         <div><div class="ct">Training volume</div><div class="big" id="vol-total"></div></div>
         <div class="tools">
-          <div class="seg" id="unit"><button data-u="week" aria-pressed="true">Weeks</button><button data-u="month" aria-pressed="false">Months</button></div>
-          <div class="seg" id="metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
+          <div class="seg" id="view" role="group" aria-label="View"><button data-v="sport" aria-pressed="true">By sport</button><button data-v="all" aria-pressed="false">Combined</button></div>
+          <div class="seg" id="metric" role="group" aria-label="Metric"><button data-m="hrs" aria-pressed="true">Time</button><button data-m="km" aria-pressed="false">Distance</button></div>
         </div>
       </div>
-      <div class="panel vol-panel"><div id="legend" style="margin-bottom:8px"></div><div class="vol-wrap"><div id="vol"></div></div></div>
+      <div class="panel vol-panel"><div id="legend" style="margin-bottom:8px" hidden></div><div class="vol" id="vol"></div></div>
     </div>
     </section>
   </div>
@@ -207,7 +235,7 @@
   WO.shell('dashboard');
   const { SPORTS, ORDER, TODAY, fmtDur, fmtMi, addDays, iso } = WO;
   const $ = id => document.getElementById(id);
-  let unit = 'week', metric = 'hrs', wOff = 0;
+  let view = 'sport', metric = 'hrs', wOff = 0;
 
   $('date').textContent = `${WO.WEEKDAYS[(TODAY.getDay() + 6) % 7]}, ${WO.fmtShort(TODAY)}`;
   // Races come from WO.RACES in shared/plan.js (placeholders until COROS is connected).
@@ -220,49 +248,48 @@
       <div><div class="race-name">${WO.esc(r.name)}</div><div class="race-meta">${r.kind} · ${d.getFullYear()}</div>
       <div class="race-days">${n}<small>days to go</small></div></div></article>`; }).join('');
 
-  // ----- this week: hours per day, coloured by sport, hover for the day's activities -----
+  // ----- this week: hours per day as a line, filtered by sport, hover for the day's activities -----
+  let wSport = 'all'; // 'all' or one sport
   const wkItems = d => d <= TODAY
     ? WO.inRange(d, d).map(a => ({ sport: a.sport, name: a.name, km: a.km, min: a.min }))
     : WO.plannedIn(d, d).map(p => ({ sport: p.sport || 'race', name: p.title, km: p.km, min: p.min, planned: true }));
+  const wkKeep = x => wSport === 'all' || x.sport === wSport;
   const sportColor = sp => sp === 'race' ? 'var(--warn)' : `var(--${sp})`;
   const wkTip = () => $('wk-tip');
-  function showWkTip(col) {
-    const d = WO.parse(col.dataset.d), items = wkItems(d), tip = wkTip(), panel = $('wk-panel');
-    const total = items.reduce((s, x) => s + x.min, 0), planned = d > TODAY;
-    tip.innerHTML = `<div class="wk-tip-title">${WO.fmtDay(d)}${planned ? '<span class="wk-tip-plan">Planned</span>' : ''}</div>` +
+  function showWkTip(day, pt) {
+    const items = wkItems(day).filter(wkKeep), tip = wkTip(), panel = $('wk-panel');
+    const total = items.reduce((s, x) => s + x.min, 0), planned = day > TODAY;
+    tip.innerHTML = `<div class="wk-tip-title">${WO.fmtDay(day)}${planned ? '<span class="wk-tip-plan">Planned</span>' : ''}</div>` +
       (items.length ? items.map(x => `<div class="wk-tip-row"><i class="dot" style="background:${sportColor(x.sport)}"></i><span><b>${WO.esc(x.name)}</b><em>${WO.fmtDistU(x.km, x.sport)}, ${fmtDur(x.min)}</em></span></div>`).join('') +
-        `<div class="wk-tip-total"><span>Total time</span><b>${fmtDur(total)}</b></div>` : `<div class="muted">${planned ? 'Rest day in the plan' : 'No activity'}</div>`);
+        `<div class="wk-tip-total"><span>Total time</span><b>${fmtDur(total)}</b></div>` : `<div class="muted">${planned ? (wSport === 'all' ? 'Rest day in the plan' : 'Nothing planned') : 'No activity'}</div>`);
     tip.classList.add('on');
-    const pr = panel.getBoundingClientRect(), cr = col.getBoundingClientRect(), tw = tip.offsetWidth;
-    // sit beside the bar (not over it): right of the first three days, left of the last three, centred on Thursday
-    const k = [...col.parentNode.children].indexOf(col), x0 = cr.left - pr.left, side = k < 3 ? x0 + cr.width + 6 : k > 3 ? x0 - tw - 6 : x0 + cr.width / 2 - tw / 2;
-    tip.style.left = Math.max(0, Math.min(pr.width - tw, side)) + 'px';
-    tip.style.top = '40px';
-    document.querySelectorAll('.wcol.sel').forEach(c => c.classList.remove('sel')); col.classList.add('sel');
+    // above the marker, centred on it; below it when there is no room above
+    const pr = panel.getBoundingClientRect(), hr = $('wk').getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    const px = hr.left - pr.left + pt.x, py = hr.top - pr.top + pt.y;
+    tip.style.left = Math.max(0, Math.min(pr.width - tw, px - tw / 2)) + 'px';
+    tip.style.top = (py - th - 14 >= 0 ? py - th - 14 : py + 18) + 'px';
   }
-  function hideWkTip() { wkTip().classList.remove('on'); document.querySelectorAll('.wcol.sel').forEach(c => c.classList.remove('sel')); }
+  function hideWkTip() { wkTip().classList.remove('on'); }
+
+  const FILTERS = [['all', 'All sports', 'activity', 'var(--accent)'], ...ORDER.map(sp => [sp, SPORTS[sp].label, sp, `var(--${sp})`])];
+  $('wk-filter').innerHTML = FILTERS.map(([k, label, ic, c]) => `<button type="button" data-s="${k}" style="--c:${c}">${WO.icon(ic, 18)}${label}</button>`).join('');
+  $('wk-filter').onclick = e => { const b = e.target.closest('button'); if (b) { wSport = b.dataset.s; week(); } };
 
   function week() {
     const ws = addDays(WO.weekStart(TODAY), -7 * wOff), days = [...Array(7)].map((_, k) => addDays(ws, k));
-    const lists = days.map(wkItems), mins = lists.map(l => l.reduce((s, x) => s + x.min, 0));
+    const mins = days.map(d => wkItems(d).filter(wkKeep).reduce((s, x) => s + x.min, 0));
     const done = days.reduce((s, d, k) => d <= TODAY ? s + mins[k] : s, 0);
-    const peak = Math.max(...mins, 60);
     $('wk-total').innerHTML = `${fmtDur(done)} <small>done</small>`;
     $('w-label').textContent = `${WO.fmtShort(ws)} - ${WO.fmtShort(addDays(ws, 6))}`;
     $('w-prev').disabled = addDays(ws, -7) < WO.DATA_START; $('w-next').disabled = wOff === 0;
-    $('wk-legend').innerHTML = WO.legend(ORDER);
+    $('wk-filter').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === wSport));
     hideWkTip();
-    $('wk').innerHTML = days.map((d, k) => {
-      const planned = d > TODAY, lbl = `${WO.fmtDay(d)}: ${fmtDur(mins[k])}${planned ? ' planned' : ''}. Show details.`;
-      // one segment per sport (planned days keep one segment per session), stacked bike, run, swim from the bottom
-      const bySport = {}; lists[k].forEach(x => { bySport[x.sport] = (bySport[x.sport] || 0) + x.min; });
-      const segs = [...ORDER, 'race'].filter(sp => bySport[sp]).map(sp => `<i style="flex:${bySport[sp]};background:${planned ? `color-mix(in srgb, ${sportColor(sp)} 30%, #fff)` : sportColor(sp)}"></i>`).join('');
-      const first = lists[k][0];
-      return `<div class="wcol${d.getTime() === TODAY.getTime() ? ' today' : ''}" data-d="${iso(d)}" tabindex="0" role="button" aria-label="${lbl}"><div class="wtrack">${mins[k] ? `<div class="wstack${planned ? ' plan' : ''}" style="height:${Math.max(mins[k] / peak * 100, 4)}%;${planned ? `border-color:${sportColor(first.sport)}` : ''}">${segs}</div>` : ''}</div>${WO.WEEKDAYS[k].slice(0, 3)}</div>`; }).join('');
-    $('wk').querySelectorAll('.wcol').forEach(c => {
-      c.onmouseenter = c.onfocus = () => showWkTip(c);
-      c.onmouseleave = c.onblur = hideWkTip;
-      c.onclick = () => c.classList.contains('sel') ? hideWkTip() : showWkTip(c); // tap on a phone
+    WO.dayLine($('wk'), {
+      color: wSport === 'all' ? 'var(--accent)' : `var(--${wSport})`, height: 210,
+      ariaLabel: `Hours per day, ${wSport === 'all' ? 'all sports' : SPORTS[wSport].label}`,
+      days: days.map((d, k) => ({ min: mins[k], planned: d > TODAY, today: d.getTime() === TODAY.getTime(), short: WO.WEEKDAYS[k].slice(0, 3),
+        label: `${WO.fmtDay(d)}: ${fmtDur(mins[k])}${d > TODAY ? ' planned' : ''}. Show details.` })),
+      onShow: (i, pt) => showWkTip(days[i], pt), onHide: hideWkTip,
     });
   }
   $('w-prev').onclick = () => { wOff++; week(); };
@@ -287,16 +314,85 @@
   $('latest').onclick = e => { const h = e.target.closest('.lrow-head'); if (h) h.setAttribute('aria-expanded', h.parentNode.classList.toggle('open')); };
 
   // ----- volume -----
-  function volume() {
-    document.querySelectorAll('#unit button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === unit));
-    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
-    const bs = unit === 'week' ? WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4) : WO.buckets('month', new Date(TODAY.getFullYear(), TODAY.getMonth() - 11, 1), 12);
-    const all = WO.totals(bs.flatMap(b => b.list || []));
-    $('vol-total').innerHTML = metric === 'km' ? `${fmtMi(all.km)} <small>mi, last ${bs.length} ${unit}s</small>` : `${fmtDur(all.min)} <small>last ${bs.length} ${unit}s</small>`;
-    $('legend').innerHTML = WO.legend(ORDER);
-    WO.stackedBars($('vol'), bs, { metric, height: Math.max($('vol').clientHeight, 250), pill: true, barMax: unit === 'week' ? 110 : 40, fill: unit === 'week' ? 0.74 : 0.62, ariaLabel: `${metric === 'km' ? 'Distance' : 'Time'} per ${unit}` });
+  // Last 4 weeks. "By sport": one line chart per sport, each on its own scale. "Combined": one stacked bar per week.
+  // The last week is still in progress, so it is dashed / lighter. Values are hours, or miles for Distance.
+  // Swim distance is in yards, bike and run in miles. vv is the value in the sport's own unit; vmix is in miles, only for sizing the stacked bars.
+  const vv = (b, sp) => metric === 'km' ? b.bySport[sp].km * (sp === 'swim' ? WO.YD : WO.MI) : b.bySport[sp].min / 60;
+  const vmix = (b, sp) => metric === 'km' ? b.bySport[sp].km * WO.MI : b.bySport[sp].min / 60;
+  const vFmt = (v, sp) => metric === 'km' ? (sp === 'swim' ? Math.round(v).toLocaleString('en-US') + ' yd' : v.toFixed(1) + ' mi') : fmtDur(Math.round(v * 60));
+  const vShort = (v, sp) => metric === 'km' ? (sp === 'swim' && v >= 1000 ? (v / 1000).toFixed(1).replace('.0', '') + 'k' : String(Math.round(v))) : v >= 1 ? v.toFixed(1).replace('.0', '') + 'h' : Math.round(v * 60) + 'm';
+  const VM = { l: 26, r: 26, t: 22, b: 8 }, VH = 78; // line chart margins and height; side margins keep the end labels inside
+  const vx = (i, W) => VM.l + (W - VM.l - VM.r) * i / 3;
+  const weekLbl = b => b.partial ? b.short + ', so far' : 'Week of ' + b.short;
+  let vSel = null, vKeyFocus = null; // the tapped dot { sp, i }, or null for the 4-week totals
+  function sportLine(sp, bs, W) {
+    const vals = bs.map(b => vv(b, sp)), mx = Math.max(...vals, 0.001), ih = VH - VM.t - VM.b, mine = vSel && vSel.sp === sp ? vSel.i : null;
+    const y = v => VM.t + ih - v / mx * ih, pts = vals.map((v, i) => [vx(i, W), y(v)]), p = a => a.map(q => q.join(',')).join(' ');
+    let s = `<svg width="${W}" height="${VH}" style="overflow:visible" role="group" aria-label="${SPORTS[sp].label} per week">`;
+    s += `<line x1="${VM.l - 6}" x2="${W - VM.r + 6}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(120,130,160,.28)"/>`;
+    s += `<polygon points="${pts[0][0]},${y(0)} ${p(pts.slice(0, 3))} ${pts[2][0]},${y(0)}" fill="var(--${sp})" opacity=".12"/>`;
+    s += `<polyline points="${p(pts.slice(0, 3))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<polyline points="${p(pts.slice(2))}" fill="none" stroke="var(--${sp})" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round" opacity=".8"/>`;
+    pts.forEach((q, i) => {
+      const on = mine === i, full = `${SPORTS[sp].label}, ${weekLbl(bs[i]).toLowerCase()}: ${vFmt(vals[i], sp)}`;
+      s += `<g class="v-pt" data-sp="${sp}" data-i="${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${full}"><title>${full}</title>`;
+      // the tapped dot gets a thin ring and a dashed guide down to the baseline
+      if (on) s += `<circle cx="${q[0]}" cy="${q[1]}" r="10" fill="none" stroke="var(--${sp})" stroke-width="1.5" opacity=".7"/><line x1="${q[0]}" x2="${q[0]}" y1="${q[1] + 10}" y2="${y(0)}" stroke="var(--${sp})" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
+      s += `<circle cx="${q[0]}" cy="${q[1]}" r="15" fill="transparent"/>`; // a bigger invisible tap target
+      s += `<circle class="v-dot v-ring" cx="${q[0]}" cy="${q[1]}" r="${on ? 5.5 : 4.5}" fill="${bs[i].partial && !on ? '#fff' : 'var(--' + sp + ')'}" stroke="var(--${sp})" stroke-width="2.5"/></g>`;
+    });
+    return s + '</svg>';
   }
-  document.querySelectorAll('#unit button').forEach(b => b.onclick = () => { unit = b.dataset.u; volume(); });
+  function volume() {
+    document.querySelectorAll('#view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+    document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+    const bs = WO.buckets('week', addDays(WO.weekStart(TODAY), -21), 4);
+    const all = WO.totals(bs.flatMap(b => b.list || []));
+    $('vol-total').innerHTML = metric === 'km' ? `${fmtMi(all.km)} <small>mi, last 4 weeks</small>` : `${fmtDur(all.min)} <small>last 4 weeks</small>`;
+    $('legend').hidden = view === 'sport';
+    $('legend').innerHTML = WO.legend(ORDER);
+    $('vol').className = 'vol' + (view === 'all' ? ' all' : '');
+    if (view !== 'sport') vSel = null;
+    if (view === 'sport') {
+      $('vol').innerHTML = ORDER.map(sp => {
+        const t = bs.reduce((a, b) => a + vv(b, sp), 0), wk = vSel && vSel.sp === sp ? bs[vSel.i] : null;
+        // default: the 4-week total with its average; after a tap: that week's value and a link back to the total
+        return `<div class="v-sm"><div><span><i class="dot" style="background:var(--${sp})"></i>${SPORTS[sp].label}</span>
+          <span class="v-cap${wk ? ' wk' : ''}" style="--c:var(--${sp})">${wk ? weekLbl(wk) : 'Last 4 weeks'}</span>
+          <b>${vFmt(wk ? vv(wk, sp) : t, sp)}</b>
+          <span class="v-sub">${wk ? '<button class="v-back" type="button">\u2190 4-week total</button>' : vFmt(t / 4, sp) + ' a week'}</span></div><div data-sp="${sp}"></div></div>`;
+      }).join('') + '<div class="v-axis"><span></span><div id="v-axis"></div></div>';
+      const W = Math.max($('vol').querySelector('[data-sp]').clientWidth, 160);
+      $('vol').querySelectorAll('[data-sp]').forEach(h => { h.innerHTML = sportLine(h.dataset.sp, bs, W); });
+      $('v-axis').innerHTML = `<svg width="${W}" height="20" aria-hidden="true">${bs.map((b, i) => `<text x="${vx(i, W)}" y="14" text-anchor="middle" class="v-ax">${b.short}</text>`).join('')}</svg>`;
+      if (vKeyFocus) { const el = $('vol').querySelector(`.v-pt[data-sp="${vKeyFocus.sp}"][data-i="${vKeyFocus.i}"]`); if (el) el.focus(); vKeyFocus = null; }
+    } else {
+      // sizes use vmix (miles) so the stack is one unit; the text shows each sport in its own unit (swim in yards)
+      const tot = b => ORDER.reduce((a, sp) => a + vmix(b, sp), 0), mx = Math.max(...bs.map(tot), 0.001);
+      $('vol').innerHTML = bs.map(b => {
+        const t = tot(b), segs = ORDER.filter(sp => vmix(b, sp) > 0).map(sp => { const m = vmix(b, sp), v = vv(b, sp); return `<i style="flex:${m};background:var(--${sp})" title="${SPORTS[sp].label}: ${vFmt(v, sp)}">${m / mx > (innerWidth < 560 ? 0.22 : 0.15) ? vShort(v, sp) : ''}</i>`; }).join('');
+        return `<div class="v-wk"><span>${b.short}${b.partial ? '<br><small>so far</small>' : ''}</span><div style="width:${Math.max(t / mx * 100, 8)}%"><div class="v-bar${b.partial ? ' partial' : ''}">${segs}</div></div><span class="tot">${vFmt(t)}</span></div>`;
+      }).join('');
+    }
+  }
+  // tap a dot to see that week (tap it again, or anywhere else, to go back to the 4-week totals); Enter/Space and Escape work too
+  const vPick = (g, byKey) => {
+    const sp = g.dataset.sp, i = +g.dataset.i, same = vSel && vSel.sp === sp && vSel.i === i;
+    vSel = same ? null : { sp, i };
+    if (byKey) vKeyFocus = { sp, i };
+    volume();
+  };
+  document.addEventListener('click', e => {
+    const g = e.target.closest('.v-pt');
+    if (g) return vPick(g, false);
+    if (vSel) { vSel = null; volume(); }
+  });
+  document.addEventListener('keydown', e => {
+    const g = e.target.closest && e.target.closest('.v-pt');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); vPick(g, true); }
+    else if (e.key === 'Escape' && vSel) { vSel = null; volume(); }
+  });
+  document.querySelectorAll('#view button').forEach(b => b.onclick = () => { view = b.dataset.v; volume(); });
   document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.m; volume(); });
 
   // ----- year so far: distance is the headline, hours sit beside it -----
@@ -342,9 +438,9 @@
   $('next').innerHTML = sessions.length ? sessions.map((s, k) => row('nb-' + k, s, s.title, [s.kind, 'Type'])).join('') : '<p class="muted">No sessions planned in the next 7 days.</p>';
   $('next').onclick = $('latest').onclick;
 
-  function renderAll() { volume(); }
+  function renderAll() { volume(); week(); }
   WO.onResize(renderAll);
-  week(); renderAll();
+  renderAll();
   WO.heatmap($('heat'));</script>
 </body>
 </html>

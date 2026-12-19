@@ -111,6 +111,49 @@
 
   stackedBars.n = 0;
 
+  // One line through a week of days (the Dashboard's This week chart).
+  // o: { days: [{ min, planned, today, short, label }], color, height, ariaLabel, onShow(i, {x, y}), onHide() }
+  // Days up to today are drawn solid with a soft fill; planned days continue as a dashed line with hollow markers.
+  WO.dayLine = function (host, o) {
+    const W = Math.max(host.clientWidth, 240), H = o.height || 200, m = { l: 40, r: 16, t: 16, b: 30 };
+    const n = o.days.length, hrs = o.days.map(d => d.min / 60);
+    const peak = Math.max(1, ...hrs); // never zoom in tighter than 1 hour, so a quiet week does not look busy
+    const step = niceStep(peak / 3), top = step * Math.ceil(peak / step - 1e-9);
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const x = i => m.l + 14 + (iw - 28) * i / (n - 1), y = v => m.t + ih - v / top * ih;
+    const tick = v => v === 0 ? '0' : Number.isInteger(v) ? v + 'h' : v < 1 ? Math.round(v * 60) + 'm' : v.toFixed(1) + 'h';
+    const lastDone = o.days.reduce((a, d, i) => d.planned ? a : i, -1);
+    const pt = i => x(i).toFixed(1) + ',' + y(hrs[i]).toFixed(1);
+    const solid = [...Array(lastDone + 1)].map((_, i) => pt(i)), dashed = [...Array(n)].map((_, i) => i).filter(i => i >= Math.max(lastDone, 0)).map(pt);
+
+    let s = '<svg width="' + W + '" height="' + H + '" role="group" aria-label="' + esc(o.ariaLabel || 'Hours per day') + '">';
+    for (let v = 0; v <= top + 1e-9; v += step) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" class="grid' + (v === 0 ? ' base' : '') + '"/><text x="' + (m.l - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" class="ax">' + tick(Number(v.toFixed(2))) + '</text>';
+    if (solid.length > 1) s += '<polygon points="' + x(0).toFixed(1) + ',' + y(0) + ' ' + solid.join(' ') + ' ' + x(lastDone).toFixed(1) + ',' + y(0) + '" fill="' + o.color + '" opacity=".13"/>';
+    if (solid.length > 1) s += '<polyline points="' + solid.join(' ') + '" fill="none" stroke="' + o.color + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (dashed.length > 1) s += '<polyline points="' + dashed.join(' ') + '" fill="none" stroke="' + o.color + '" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="6 6" stroke-linejoin="round" stroke-linecap="round"/>';
+    o.days.forEach((d, i) => {
+      const cx = x(i), cy = y(hrs[i]), bw = iw / n;
+      s += '<g class="col" data-i="' + i + '" tabindex="0" role="button" aria-label="' + esc(d.label) + '">' +
+        '<rect class="hit" x="' + (cx - bw / 2) + '" y="' + m.t + '" width="' + bw + '" height="' + ih + '"/>' +
+        '<line class="cur" x1="' + cx + '" x2="' + cx + '" y1="' + m.t + '" y2="' + (m.t + ih) + '"/>' +
+        '<circle class="halo" cx="' + cx + '" cy="' + cy + '" r="11" fill="' + o.color + '"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="' + (d.planned ? '#fff' : o.color) + '" stroke="' + o.color + '" stroke-opacity="' + (d.planned ? .6 : 1) + '" stroke-width="2.5"/></g>' +
+        '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" class="ax' + (d.today ? ' sel' : '') + '">' + esc(d.short) + '</text>';
+    });
+    s += '</svg>';
+    host.classList.add('chart', 'dayline'); host.innerHTML = s;
+
+    const cols = [...host.querySelectorAll('.col')];
+    const hide = () => { cols.forEach(c => c.classList.remove('on', 'tapped')); o.onHide && o.onHide(); };
+    const show = i => { cols.forEach(c => c.classList.toggle('on', +c.dataset.i === i)); o.onShow && o.onShow(i, { x: x(i), y: y(hrs[i]) }); };
+    cols.forEach(g => {
+      const i = +g.dataset.i;
+      g.addEventListener('mouseenter', () => show(i)); g.addEventListener('focus', () => show(i));
+      g.addEventListener('mouseleave', hide); g.addEventListener('blur', hide);
+      g.addEventListener('click', () => g.classList.contains('tapped') ? (g.classList.remove('tapped'), hide()) : (cols.forEach(c => c.classList.remove('tapped')), g.classList.add('tapped'), show(i))); // tap on a phone
+    });
+  };
+
   WO.legend = (sports, extra) => '<div class="lg">' + sports.map(sp => `<span><i class="dot" style="background:var(--${sp})"></i>${WO.SPORTS[sp].label}</span>`).join('') + (extra || '') + '</div>';
   WO.tag = sp => `<span class="tag" style="background:var(--${sp}-soft)"><i class="dot" style="background:var(--${sp})"></i>${WO.SPORTS[sp].label}</span>`;
   WO.onResize = fn => { let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fn, 120); }); };
