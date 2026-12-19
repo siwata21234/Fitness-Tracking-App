@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#eef3ff"/>
+  <!-- stacked weekly volume: run at the bottom, then bike, then swim -->
+  <g>
+    <rect x="182" y="620" width="100" height="150" rx="28" fill="#14b8a6"/>
+
+    <rect x="322" y="650" width="100" height="120" rx="28" fill="#14b8a6"/>
+    <rect x="322" y="468" width="100" height="170" rx="28" fill="#3b82f6"/>
+
+    <rect x="462" y="570" width="100" height="200" rx="28" fill="#14b8a6"/>
+    <rect x="462" y="408" width="100" height="150" rx="28" fill="#3b82f6"/>
+    <rect x="462" y="306" width="100" height="90" rx="28" fill="#8b5cf6"/>
+
+    <rect x="602" y="660" width="100" height="110" rx="28" fill="#14b8a6"/>
+    <rect x="602" y="388" width="100" height="260" rx="28" fill="#3b82f6"/>
+
+    <rect x="742" y="590" width="100" height="180" rx="28" fill="#14b8a6"/>
+    <rect x="742" y="378" width="100" height="200" rx="28" fill="#3b82f6"/>
+    <rect x="742" y="256" width="100" height="110" rx="28" fill="#8b5cf6"/>
+  </g>
+</svg>

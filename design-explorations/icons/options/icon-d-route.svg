@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#2f6bff"/>
+  <!-- an S drawn as a route -->
+  <path d="M672 300 C640 220 352 220 352 392 C352 552 672 472 672 632 C672 804 384 804 352 724"
+        fill="none" stroke="#ffffff" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

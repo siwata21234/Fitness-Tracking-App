@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#0f172a"/>
+  <g fill="none" stroke-width="76" stroke-linecap="round" transform="rotate(-90 512 512)">
+    <!-- tracks -->
+    <circle cx="512" cy="512" r="344" stroke="#1e293b"/>
+    <circle cx="512" cy="512" r="250" stroke="#1e293b"/>
+    <circle cx="512" cy="512" r="156" stroke="#1e293b"/>
+    <!-- run, bike, swim progress -->
+    <circle cx="512" cy="512" r="344" stroke="#14b8a6" stroke-dasharray="1650 2162"/>
+    <circle cx="512" cy="512" r="250" stroke="#3b82f6" stroke-dasharray="1100 1571"/>
+    <circle cx="512" cy="512" r="156" stroke="#8b5cf6" stroke-dasharray="720 980"/>
+  </g>
+</svg>

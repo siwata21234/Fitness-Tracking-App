@@ -24,7 +24,7 @@ js/core/             shell.js (sidebar, phone tab bar, icons), charts.js, heatma
 js/features/         workouts.js, zwo.js (Zwift files), coros.js, zwiftfolder.js
 data/                data.js (activities and helpers), plan.js (races, planned sessions), records.js,
                      blocks.js, library.js; sample/ = gitignored made-up data
-assets/              backgrounds/ and logos/
+assets/              backgrounds/, icons/ (the app icon, linked as apple-touch-icon) and logos/
 tools/               serve.js (local server and Zwift folder saving), phone-preview.html
 docs/                DATA-GUIDE.md, page-notes.md, publishing.md
 design-explorations/ review mock-ups from the design rounds (index.html lists them)
